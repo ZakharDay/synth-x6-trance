@@ -65,6 +65,92 @@
   &:hover {
     color: var(--text-bright);
   }
+
+  &.is-active {
+    border-color: var(--structure);
+    color: var(--text-bright);
+  }
+
+  &.is-off {
+    color: var(--audio);
+  }
+}
+
+/* Управление */
+
+.Controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.Controls__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.Controls__label {
+  margin-right: 4px;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--label);
+}
+
+.Controls__now {
+  margin-left: 8px;
+  color: var(--label);
+
+  b {
+    font-weight: 400;
+    color: var(--text-bright);
+  }
+}
+
+.Controls__master {
+  --value: 0;
+
+  .Meter {
+    width: 120px;
+  }
+
+  .Meter__fill {
+    background: var(--gate);
+  }
+
+  span:last-child {
+    min-width: 64px;
+    text-align: right;
+  }
+}
+
+/* Строка голоса */
+
+.VoiceRow {
+  --hit: 0;
+
+  display: grid;
+  grid-template-columns: 10px 190px 1fr 70px;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--tile);
+
+  .DebugView__toggle {
+    justify-self: end;
+  }
+}
+
+.VoiceRow__hit {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--audio);
+  opacity: calc(0.1 + var(--hit) * 0.9);
 }
 
 .DebugView__section {

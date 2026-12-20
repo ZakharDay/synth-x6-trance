@@ -32,12 +32,13 @@ export default {
     cycleBars: 128,
     phraseBars: 16,
     phases: [
-      { id: 'shore', name: 'Берег', bars: [0, 16] },
-      { id: 'trail', name: 'Тропа', bars: [16, 32] },
-      { id: 'jungle', name: 'Джунгли', bars: [32, 64] },
-      { id: 'fire', name: 'Костёр', bars: [64, 96] },
-      { id: 'ebb', name: 'Отлив', bars: [96, 112] },
-      { id: 'ocean', name: 'Океан', bars: [112, 128] }
+      // groove — какой грув звучит в фазе (см. grooves ниже)
+      { id: 'shore', name: 'Берег', bars: [0, 16], groove: 'A' },
+      { id: 'trail', name: 'Тропа', bars: [16, 32], groove: 'A' },
+      { id: 'jungle', name: 'Джунгли', bars: [32, 64], groove: 'A' },
+      { id: 'fire', name: 'Костёр', bars: [64, 96], groove: 'B' },
+      { id: 'ebb', name: 'Отлив', bars: [96, 112], groove: 'A' },
+      { id: 'ocean', name: 'Океан', bars: [112, 128], groove: 'B' }
     ]
   },
 
@@ -176,9 +177,88 @@ export default {
     { from: 'surf', to: 'ocean.cutoff', amount: 0.3 }
   ],
 
-  // Голоса, микшер и правила conductor — следующие этапы
-  voices: {},
-  mix: {},
+  // Голоса. params — авторские значения в реальных единицах (Гц, с, доли).
+  // channel — куда голос идёт в микшере и с какой громкостью (дБ).
+  voices: {
+    kick: {
+      name: 'Бочка',
+      type: 'kick',
+      channel: { bus: 'drums', volume: -4 },
+      params: { pitch: 69, punch: 2.6, pitchDecay: 0.035, decay: 0.16, click: 0.35, drive: 1.2 }
+    },
+    bass: {
+      name: 'Бас',
+      type: 'bass',
+      channel: { bus: 'bass', volume: -7 },
+      params: { cutoff: 220, resonance: 3, envAmount: 1400, envDecay: 0.07, gate: 0.6, sub: 0.55 }
+    },
+    hats: {
+      name: 'Хэты',
+      type: 'hats',
+      channel: { bus: 'drums', volume: -20 },
+      params: { tone: 8000, closedDecay: 0.035, openDecay: 0.22, closedLevel: 0.45, openLevel: 0.8 }
+    },
+    tick: {
+      name: 'Щелчок',
+      type: 'tick',
+      channel: { bus: 'drums', volume: -26 },
+      params: { tone: 2200, decay: 0.018, body: 0.3 }
+    },
+    clap: {
+      name: 'Клэп',
+      type: 'clap',
+      channel: { bus: 'drums', volume: -19 },
+      params: { tone: 1300, decay: 0.14 }
+    }
+  },
+
+  // Грувы: дорожка гармонии + паттерны голосов (шаг — шестнадцатая).
+  // X акцент · x обычный · o тихий · . пауза
+  grooves: {
+    // Грув A: бас стоит на C, в конце 4-тактовой фразы сбивка B1 G1 G1
+    A: {
+      harmony: { chords: ['C2'], barsPerChord: 1 },
+      patterns: {
+        kick: 'X... X... X... X...',
+        bass: {
+          steps: '.xxx .xxx .xxx .xxx'.repeat(4),
+          notes: { 61: -1, 62: -5, 63: -5 }
+        },
+        'hats.closed': 'oxox oxox oxox oxox',
+        'hats.open': '..x. ..x. ..x. ..x.',
+        tick: '...o ...o ...o ...o',
+        clap: '.... x... .... x...'
+      }
+    },
+    // Грув B: рифф Ab–Bb–C–Eb, по аккорду на такт
+    B: {
+      harmony: { chords: ['G#1', 'A#1', 'C2', 'D#2'], barsPerChord: 1 },
+      patterns: {
+        kick: 'X... X... X... X...',
+        bass: '.xxx .xxx .xxx .xxx',
+        'hats.closed': 'oxox oxox oxox oxox',
+        'hats.open': '..x. ..x. ..x. ..x.',
+        tick: '...o ...o ...o ...o',
+        clap: '.... x... .... x...'
+      }
+    }
+  },
+
+  mix: {
+    buses: {
+      drums: { volume: 0 },
+      bass: { volume: 0 },
+      music: { volume: 0 },
+      nature: { volume: 0 }
+    },
+    master: {
+      volume: 4,
+      compressor: { threshold: -14, ratio: 2.5, attack: 0.01, release: 0.15 },
+      limiter: -1
+    }
+  },
+
+  // Правила conductor — этап 5, участие зрителя — этап 6
   conductor: {},
   participation: {}
 }

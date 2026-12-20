@@ -12,6 +12,9 @@ try {
   const { patch, seed } = resolvePatchFromUrl()
   const engine = createEngine(patch, { seed })
 
+  // Для отладки из консоли при локальной разработке
+  if (window.location.hostname === 'localhost') window.engine = engine
+
   root.render(<App engine={engine} patches={listPatches()} />)
 } catch (error) {
   console.error(error)

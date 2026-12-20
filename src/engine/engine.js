@@ -3,8 +3,11 @@ import * as Tone from 'tone'
 import { createClock } from './clock.js'
 import { createStructure } from './structure.js'
 import { createHistory } from './history.js'
-import { createParamRegistry, mapNormalized } from './params.js'
+import { createParamRegistry, registerVoiceParams, mapNormalized } from './params.js'
 import { createModulator } from './mod/index.js'
+import { createMixer } from './mixer.js'
+import { createVoice } from './voices/index.js'
+import { createSequencer } from './sequencer.js'
 import { validatePatch } from './validate.js'
 
 // Движок модуляции.
@@ -86,6 +89,25 @@ function createEngine(patch, options = {}) {
   const params = createParamRegistry()
   const history = createHistory()
 
+  // Звук: микшер, голоса, секвенсер
+  const mixer = createMixer(patch.mix)
+  const voices = {}
+
+  Object.entries(patch.voices ?? {}).forEach(([id, spec]) => {
+    const channel = mixer.createChannel(id, spec.channel)
+    const voice = createVoice(id, spec, { channel })
+    registerVoiceParams(params, id, voice.params, spec.params)
+    voices[id] = voice
+  })
+
+  const sequencer = createSequencer({
+    clock,
+    structure,
+    voices,
+    grooves: patch.grooves ?? {},
+    phases: patch.structure.phases
+  })
+
   const modulators = patch.modulators.map((spec) => ({
     id: spec.id,
     spec,
@@ -122,6 +144,7 @@ function createEngine(patch, options = {}) {
 
   let tickId = null
   let running = false
+  let modulationOn = true
 
   function tick(time) {
     // Тик, запланированный до остановки, не должен оживить историю
@@ -173,9 +196,12 @@ function createEngine(patch, options = {}) {
       const param = params.get(path)
       let norm = param ? param.base : VIRTUAL_BASE
 
-      targetRoutes.get(path).forEach((route) => {
-        norm += contribution(route, values[route.from])
-      })
+      // С выключенной модуляцией звучат авторские значения
+      if (modulationOn) {
+        targetRoutes.get(path).forEach((route) => {
+          norm += contribution(route, values[route.from])
+        })
+      }
 
       norm = clamp01(norm)
 
@@ -205,6 +231,9 @@ function createEngine(patch, options = {}) {
 
     if (tickId === null) {
       tickId = clock.repeat(tick, controlRate)
+      clock.repeat((time) => {
+        if (running) sequencer.step(time)
+      }, '16n')
     }
 
     running = true
@@ -217,6 +246,7 @@ function createEngine(patch, options = {}) {
     running = false
     clock.stop()
     history.clear()
+    sequencer.reset()
     modulators.forEach((m) => m.impl.reset())
   }
 
@@ -226,19 +256,38 @@ function createEngine(patch, options = {}) {
     return history.at(clock.audibleTime())
   }
 
+  // Состояние секвенсера (грув, аккорд) в слышимый момент
+  function currentStep() {
+    if (!running) return null
+    return sequencer.stateAt(clock.audibleTime())
+  }
+
+  // Сколько секунд назад голос звучал (для подсветки)
+  function sinceHit(voiceId) {
+    const now = clock.audibleTime()
+    return now - voices[voiceId].hits.last(now)
+  }
+
   return {
     patch,
     seed,
     clock,
     structure,
     params,
+    mixer,
+    sequencer,
+    voices: Object.keys(voices).map((id) => ({ id, spec: patch.voices[id] })),
     modulators: modulators.map(({ id, spec }) => ({ id, spec })),
     targetPaths,
     start,
     stop,
     isRunning: () => running,
+    setModulation: (on) => (modulationOn = on),
+    isModulationOn: () => modulationOn,
     frameAt: history.at,
-    currentFrame
+    currentFrame,
+    currentStep,
+    sinceHit
   }
 }
 

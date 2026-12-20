@@ -43,7 +43,37 @@ export default class DebugView extends PureComponent {
     this.root = React.createRef()
     this.modRows = {}
     this.targetRows = {}
+    this.voiceRows = {}
     this.frameRequest = null
+
+    const { engine } = props
+    const muted = {}
+    engine.voices.forEach(({ id }) => {
+      muted[id] = engine.mixer.isMuted(id)
+    })
+
+    this.state = {
+      muted,
+      groove: engine.sequencer.getOverride(),
+      modulation: engine.isModulationOn()
+    }
+  }
+
+  handleMute = (id) => {
+    const muted = { ...this.state.muted, [id]: !this.state.muted[id] }
+    this.props.engine.mixer.setMute(id, muted[id])
+    this.setState({ muted })
+  }
+
+  handleGroove = (groove) => {
+    this.props.engine.sequencer.setOverride(groove)
+    this.setState({ groove })
+  }
+
+  handleModulation = () => {
+    const modulation = !this.state.modulation
+    this.props.engine.setModulation(modulation)
+    this.setState({ modulation })
   }
 
   componentDidMount() {
@@ -53,6 +83,14 @@ export default class DebugView extends PureComponent {
     this.cycle = root.querySelector('[data-cycle]')
     this.phaseName = root.querySelector('[data-phase-name]')
     this.phaseSegments = [...root.querySelectorAll('[data-phase-segment]')]
+    this.grooveNow = root.querySelector('[data-groove-now]')
+    this.chordNow = root.querySelector('[data-chord-now]')
+    this.master = root.querySelector('[data-master]')
+    this.masterValue = root.querySelector('[data-master-value]')
+
+    root.querySelectorAll('[data-voice]').forEach((row) => {
+      this.voiceRows[row.dataset.voice] = row
+    })
 
     root.querySelectorAll('[data-mod]').forEach((row) => {
       this.modRows[row.dataset.mod] = {
@@ -87,8 +125,28 @@ export default class DebugView extends PureComponent {
   draw = () => {
     this.frameRequest = requestAnimationFrame(this.draw)
 
-    const frame = this.props.engine.currentFrame()
+    const { engine } = this.props
+
+    // Уровень на выходе
+    const level = engine.mixer.level()
+    const levelNorm = Math.max(0, Math.min(1, (level + 48) / 48))
+    this.master.style.setProperty('--value', levelNorm)
+    this.masterValue.textContent = Number.isFinite(level) ? `${level.toFixed(1)} dB` : '−∞'
+
+    const frame = engine.currentFrame()
     if (!frame) return
+
+    // Голоса: вспышка на удар
+    Object.entries(this.voiceRows).forEach(([id, row]) => {
+      const since = engine.sinceHit(id)
+      row.style.setProperty('--hit', Math.max(0, 1 - since / 0.15))
+    })
+
+    const step = engine.currentStep()
+    if (step) {
+      this.grooveNow.textContent = step.groove
+      this.chordNow.textContent = step.chord
+    }
 
     const root = this.root.current
     const { structure } = frame
@@ -154,6 +212,72 @@ export default class DebugView extends PureComponent {
         </div>
         <div className="Phases__cursor" />
         <div className="Phases__end">{cycleBars}</div>
+      </div>
+    )
+  }
+
+  renderVoices() {
+    const { engine } = this.props
+    const { muted } = this.state
+
+    return engine.voices.map(({ id, spec }) => (
+      <div className="VoiceRow" data-voice={id} key={id}>
+        <div className="VoiceRow__hit" />
+        <div className="ModRow__name">
+          {spec.name}
+          <span className="ModRow__id">{id}</span>
+        </div>
+        <div className="ModRow__type">
+          {spec.type} · {spec.channel?.bus ?? 'master'} · {spec.channel?.volume ?? 0} dB
+        </div>
+        <button
+          className={`DebugView__toggle ${muted[id] ? 'is-off' : ''}`}
+          onClick={() => this.handleMute(id)}
+        >
+          {muted[id] ? 'muted' : 'on'}
+        </button>
+      </div>
+    ))
+  }
+
+  renderControls() {
+    const { engine } = this.props
+    const { groove, modulation } = this.state
+    const options = [null, ...engine.sequencer.grooveIds]
+
+    return (
+      <div className="Controls">
+        <div className="Controls__group">
+          <span className="Controls__label">грув</span>
+          {options.map((id) => (
+            <button
+              key={id ?? 'auto'}
+              className={`DebugView__toggle ${groove === id ? 'is-active' : ''}`}
+              onClick={() => this.handleGroove(id)}
+            >
+              {id ?? 'по фазе'}
+            </button>
+          ))}
+          <span className="Controls__now">
+            сейчас <b data-groove-now>—</b> · аккорд <b data-chord-now>—</b>
+          </span>
+        </div>
+        <div className="Controls__group">
+          <span className="Controls__label">модуляция</span>
+          <button
+            className={`DebugView__toggle ${modulation ? 'is-active' : ''}`}
+            onClick={this.handleModulation}
+          >
+            {modulation ? 'вкл' : 'выкл'}
+          </button>
+        </div>
+        <div className="Controls__group Controls__master" data-master>
+          <span className="Controls__label">master</span>
+          <div className="Meter">
+            <div className="Meter__fill" />
+          </div>
+          <span data-master-value>—</span>
+        </div>
       </div>
     )
   }
@@ -242,6 +366,13 @@ export default class DebugView extends PureComponent {
 
         {this.renderPhases()}
 
+        {this.renderControls()}
+
+        <section className="DebugView__section">
+          <h2>голоса</h2>
+          {this.renderVoices()}
+        </section>
+
         <section className="DebugView__section">
           <h2>модуляторы</h2>
           {this.renderModulators()}
@@ -262,7 +393,7 @@ export default class DebugView extends PureComponent {
               </a>
             ))}
           </span>
-          <span>отладочный экран фундамента · звука пока нет</span>
+          <span>отладочный экран · этап 2: грув</span>
         </footer>
       </div>
     )
