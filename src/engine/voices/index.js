@@ -13,6 +13,7 @@ import { createHook } from './hook.js'
 import { createPad } from './pad.js'
 import { createRiser } from './riser.js'
 import { createZap } from './zap.js'
+import { createSnare } from './snare.js'
 
 // Голос — объект:
 //   params                  — модулируемые параметры со значениями по умолчанию
@@ -38,7 +39,8 @@ const voiceTypes = {
   hook: createHook,
   pad: createPad,
   riser: createRiser,
-  zap: createZap
+  zap: createZap,
+  snare: createSnare
 }
 
 function createVoice(id, spec, context) {

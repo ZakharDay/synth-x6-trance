@@ -44,6 +44,11 @@ function createClock({ bpm }) {
     transport.position = 0
   }
 
+  // Перейти на такт (только для отладки: зритель форму не двигает)
+  function seek(bars) {
+    transport.ticks = Math.round(bars * ticksPerBar)
+  }
+
   function clear(id) {
     transport.clear(id)
   }
@@ -55,6 +60,7 @@ function createClock({ bpm }) {
     barsToSeconds,
     repeat,
     clear,
+    seek,
     start,
     stop
   }

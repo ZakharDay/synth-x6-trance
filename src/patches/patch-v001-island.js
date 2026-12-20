@@ -295,6 +295,13 @@ export default {
       channel: { bus: 'fx', volume: -14, sends: { reverb: -10 } },
       params: { bars: 4, from: 300, to: 9000 }
     },
+    snare: {
+      name: 'Малый',
+      type: 'snare',
+      manual: true,
+      channel: { bus: 'fx', volume: -15, sends: { reverb: -16 } },
+      params: { tone: 190, snappy: 0.7, decay: 0.11 }
+    },
     zap: {
       name: 'Зип',
       type: 'zap',
@@ -396,13 +403,87 @@ export default {
     // Музыкальная шина приседает от каждой бочки
     sidechain: { source: 'kick', buses: ['music'], depth: 0.55, release: 0.2 },
     master: {
-      volume: 4,
+      volume: 2,
       compressor: { threshold: -14, ratio: 2.5, attack: 0.01, release: 0.15 },
       limiter: -1
     }
   },
 
-  // Правила conductor — этап 5, участие зрителя — этап 6
-  conductor: {},
+  // Форма. Слои — голоса или дорожки ('hats.closed'); 'hats' — все дорожки.
+  // levels — сдвиг громкости голоса в фазе, дБ. Постоянные голоса (океан,
+  // цикады) без своего слоя уходят в тишину. fade — длина перехода, такты.
+  conductor: {
+    energy: {
+      source: 'breath',
+      // Слой звучит, только если энергия цикла выше / ниже порога
+      gates: {
+        'hats.closed': { above: 0.3 },
+        clap: { above: 0.45 },
+        arp: { above: 0.75 }
+      }
+    },
+
+    phases: {
+      // Берег: ночь, прибой, насекомые, тёплый аккорд. Сущность проявляется из тишины
+      shore: {
+        layers: ['ocean', 'cicadas', 'birds', 'pad'],
+        levels: { ocean: 2 },
+        introFade: 8,
+        fade: 4
+      },
+      // Тропа: в джунглях появляется пульс
+      trail: {
+        layers: ['kick', 'bass', 'hats.open', 'tick', 'wood', 'birds', 'ocean', 'cicadas', 'zap'],
+        levels: { ocean: -6, cicadas: -4 },
+        fade: 2
+      },
+      // Джунгли: грув A, acid, деревянная перкуссия
+      jungle: {
+        layers: ['kick', 'bass', 'hats', 'tick', 'clap', 'acid', 'wood', 'birds', 'ocean', 'cicadas', 'zap'],
+        levels: { ocean: -10, cicadas: -6 },
+        fade: 2
+      },
+      // Костёр: грув B, хук, арпеджио, полная энергия
+      fire: {
+        layers: ['kick', 'bass', 'hats', 'tick', 'clap', 'hook', 'arp', 'pad', 'birds', 'ocean', 'zap'],
+        levels: { ocean: -16, pad: -4, birds: -4 },
+        fade: 2
+      },
+      // Отлив: верхи уходят, остаются бочка, бас и acid
+      ebb: {
+        layers: ['kick', 'bass', 'hats.open', 'tick', 'acid', 'wood', 'ocean', 'cicadas', 'zap'],
+        levels: { ocean: -6, cicadas: -6 },
+        fade: 2
+      },
+      // Океан: брейк без бочки — волны, аккорды, хук над ними
+      ocean: {
+        layers: ['ocean', 'cicadas', 'birds', 'pad', 'hook'],
+        levels: { ocean: 3, hook: -3 },
+        fade: 2
+      }
+    },
+
+    // Нарастания (в тактах цикла): шумовой подъём, дробь малого,
+    // в конце можно заглушить слои, чтобы дроп ударил сильнее
+    builds: [
+      // Конец «Берега» → бочка входит на «Тропе»
+      { bars: [8, 16], riser: 8, roll: { voice: 'snare', bars: 4 } },
+      // Конец «Джунглей» → «Костёр»
+      { bars: [60, 64], riser: 4, roll: { voice: 'snare', bars: 2 }, mute: { beats: 2, layers: ['kick', 'bass'] } }
+    ],
+
+    // Сбивка в конце каждой 16-тактовой фразы (длиннее — каждые 32 такта)
+    fills: {
+      every: 16,
+      beats: 1,
+      bigEvery: 32,
+      bigBeats: 2,
+      voice: 'snare',
+      mute: ['kick', 'hats.open'],
+      skip: ['shore', 'ocean']
+    }
+  },
+
+  // Участие зрителя — этап 6
   participation: {}
 }

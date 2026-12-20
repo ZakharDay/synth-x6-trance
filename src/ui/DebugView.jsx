@@ -55,8 +55,23 @@ export default class DebugView extends PureComponent {
     this.state = {
       muted,
       groove: engine.sequencer.getOverride(),
-      modulation: engine.isModulationOn()
+      modulation: engine.isModulationOn(),
+      conductor: engine.isConductorOn()
     }
+  }
+
+  handleConductor = () => {
+    const conductor = !this.state.conductor
+    this.props.engine.setConductor(conductor)
+    this.setState({ conductor })
+  }
+
+  // Перейти к началу фазы в текущем цикле (только отладка)
+  handleSeek = (phase) => {
+    const { engine } = this.props
+    const frame = engine.currentFrame()
+    const cycle = frame ? frame.structure.cycle : 0
+    engine.seek(cycle * engine.structure.cycleBars + phase.bars[0])
   }
 
   handleMute = (id) => {
@@ -87,6 +102,8 @@ export default class DebugView extends PureComponent {
     this.chordNow = root.querySelector('[data-chord-now]')
     this.master = root.querySelector('[data-master]')
     this.masterValue = root.querySelector('[data-master-value]')
+    this.formMode = root.querySelector('[data-form-mode]')
+    this.formEnergy = root.querySelector('[data-form-energy]')
 
     root.querySelectorAll('[data-voice]').forEach((row) => {
       this.voiceRows[row.dataset.voice] = row
@@ -136,10 +153,19 @@ export default class DebugView extends PureComponent {
     const frame = engine.currentFrame()
     if (!frame) return
 
-    // Голоса: вспышка на удар
+    // Форма: что пускает conductor
+    const form = engine.currentForm()
+
+    if (form) {
+      this.formMode.textContent = form.mode === 'build' ? 'нарастание' : form.mode === 'fill' ? 'сбивка' : '—'
+      this.formEnergy.textContent = form.energy.toFixed(2)
+    }
+
+    // Голоса: вспышка на удар, приглушены, если слой сейчас не звучит
     Object.entries(this.voiceRows).forEach(([id, row]) => {
       const since = engine.sinceHit(id)
       row.style.setProperty('--hit', Math.max(0, 1 - since / 0.15))
+      row.classList.toggle('is-silent', Boolean(form && !form.active.has(id)))
     })
 
     const step = engine.currentStep()
@@ -203,6 +229,8 @@ export default class DebugView extends PureComponent {
               key={phase.id}
               className="Phases__segment"
               data-phase-segment
+              title="перейти к фазе (отладка)"
+              onClick={() => this.handleSeek(phase)}
               style={{ flexGrow: phase.bars[1] - phase.bars[0] }}
             >
               <span>{phase.name}</span>
@@ -275,6 +303,18 @@ export default class DebugView extends PureComponent {
                 {spec.name.toLowerCase()}
               </button>
             ))}
+        </div>
+        <div className="Controls__group">
+          <span className="Controls__label">форма</span>
+          <button
+            className={`DebugView__toggle ${this.state.conductor ? 'is-active' : ''}`}
+            onClick={this.handleConductor}
+          >
+            {this.state.conductor ? 'conductor' : 'всё звучит'}
+          </button>
+          <span className="Controls__now">
+            E <b data-form-energy>—</b> · <b data-form-mode>—</b>
+          </span>
         </div>
         <div className="Controls__group">
           <span className="Controls__label">модуляция</span>
@@ -407,7 +447,7 @@ export default class DebugView extends PureComponent {
               </a>
             ))}
           </span>
-          <span>отладочный экран · этап 4: мелодика</span>
+          <span>отладочный экран · этап 5: форма · клик по фазе — переход</span>
         </footer>
       </div>
     )

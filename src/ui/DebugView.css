@@ -148,6 +148,18 @@
   }
 }
 
+.VoiceRow.is-silent {
+  opacity: 0.35;
+}
+
+.Phases__segment {
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
 .VoiceRow__hit {
   width: 8px;
   height: 8px;

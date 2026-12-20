@@ -9,6 +9,7 @@ import { quantize, noteToMidi } from './mod/utils.js'
 import { createMixer } from './mixer.js'
 import { createVoice } from './voices/index.js'
 import { createSequencer } from './sequencer.js'
+import { createConductor } from './conductor.js'
 import { validatePatch } from './validate.js'
 
 // Движок модуляции.
@@ -114,6 +115,15 @@ function createEngine(patch, options = {}) {
     }
   }
 
+  const conductor = createConductor({
+    spec: patch.conductor,
+    structure,
+    voices,
+    voiceSpecs: patch.voices,
+    mixer,
+    clock
+  })
+
   const sequencer = createSequencer({
     clock,
     structure,
@@ -122,7 +132,8 @@ function createEngine(patch, options = {}) {
     phases: patch.structure.phases,
     key: { root: patch.meta.root, scale: patch.meta.harmonyScale ?? 'minor' },
     // Значения модуляторов для выбора вариантов (гармония, узоры)
-    getValues: (time) => history.at(time)?.values
+    getValues: (time) => history.at(time)?.values,
+    conductor
   })
 
   const modulators = patch.modulators.map((spec) => ({
@@ -183,7 +194,7 @@ function createEngine(patch, options = {}) {
       }
     }
 
-    return { from: spec.from, voice: voices[spec.to], velocity: spec.velocity ?? 1, note }
+    return { from: spec.from, to: spec.to, voice: voices[spec.to], velocity: spec.velocity ?? 1, note }
   })
 
   const targetPaths = [...targetRoutes.keys()]
@@ -241,8 +252,9 @@ function createEngine(patch, options = {}) {
     })
 
     // Триггеры голосов
-    triggers.forEach(({ from, voice, velocity, note }) => {
+    triggers.forEach(({ from, to, voice, velocity, note }) => {
       if (!frame.triggers[from]) return
+      if (!conductor.isActive(to)) return
 
       voice.trigger(time, {
         velocity,
@@ -307,6 +319,7 @@ function createEngine(patch, options = {}) {
     clock.stop()
     history.clear()
     sequencer.reset()
+    conductor.reset()
     modulators.forEach((m) => m.impl.reset())
   }
 
@@ -320,6 +333,18 @@ function createEngine(patch, options = {}) {
   function currentStep() {
     if (!running) return null
     return sequencer.stateAt(clock.audibleTime())
+  }
+
+  // Перейти на такт (отладка)
+  function seek(bars) {
+    if (!running) return
+    clock.seek(bars)
+  }
+
+  // Состояние conductor в слышимый момент
+  function currentForm() {
+    if (!running) return null
+    return conductor.stateAt(clock.audibleTime())
   }
 
   // Запустить голос вручную (отладка, позже — участие зрителя),
@@ -356,7 +381,11 @@ function createEngine(patch, options = {}) {
     currentFrame,
     currentStep,
     sinceHit,
-    fire
+    fire,
+    seek,
+    currentForm,
+    setConductor: (on) => conductor.setEnabled(on, clock.transport.now()),
+    isConductorOn: conductor.isEnabled
   }
 }
 

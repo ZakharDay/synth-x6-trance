@@ -215,7 +215,7 @@ function arpIndex(mode, counter, size) {
   }
 }
 
-function createSequencer({ clock, structure, voices, grooves, phases, key, getValues }) {
+function createSequencer({ clock, structure, voices, grooves, phases, key, getValues, conductor }) {
   const parsed = parseGrooves(grooves)
   const grooveIds = Object.keys(parsed)
   const history = createHistory(256)
@@ -249,7 +249,10 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
     return pitchClass + (octave + 1) * 12
   }
 
-  function playLane({ voice, lane, pattern }, context) {
+  function playLane({ key: laneKey, voice, lane, pattern }, context) {
+    // Слой молчит, если conductor его сейчас не пускает
+    if (conductor && !conductor.isActive(laneKey, voice)) return
+
     const { index, time, root, stepSeconds, values } = context
     const local = index % pattern.length
     const target = voices[voice]
@@ -336,6 +339,9 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
     const position = structure.at(index / STEPS_PER_BAR)
     const groove = parsed[grooveFor(position)]
     const values = getValues(time) ?? {}
+
+    // Сначала форма: фазы, энергия, нарастания, сбивки
+    conductor?.step(time, index, position, values)
 
     const { harmony } = groove
     const variantIndex = pick(harmony.variants.length, values[harmony.select])
