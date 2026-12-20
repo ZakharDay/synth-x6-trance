@@ -1,0 +1,33 @@
+import v001 from './patch-v001-island.js'
+
+// Все версии патча. Новая версия — новый файл patch-vNNN-<имя>.js,
+// импорт здесь и строка в списке. По умолчанию играет последняя.
+const patches = [v001]
+
+function listPatches() {
+  return patches.map(({ meta }) => ({ id: meta.id, title: meta.title }))
+}
+
+// ?patch=v001 (или ?patch=001) выбирает версию, ?seed=123 подменяет seed
+function resolvePatchFromUrl(search = window.location.search) {
+  const query = new URLSearchParams(search)
+  const wanted = query.get('patch')
+  const seed = query.has('seed') ? Number(query.get('seed')) : undefined
+
+  let patch = patches[patches.length - 1]
+
+  if (wanted) {
+    const id = wanted.startsWith('v') ? wanted : `v${wanted}`
+    const found = patches.find((p) => p.meta.id === id)
+
+    if (found) {
+      patch = found
+    } else {
+      console.warn(`Патч ${wanted} не найден, играет ${patch.meta.id}`)
+    }
+  }
+
+  return { patch, seed: Number.isFinite(seed) ? seed : undefined }
+}
+
+export { listPatches, resolvePatchFromUrl }

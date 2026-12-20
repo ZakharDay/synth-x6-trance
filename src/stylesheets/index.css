@@ -1,110 +1,36 @@
-.startRoom {
+body {
+  background-color: var(--wall);
+  color: var(--text);
+}
+
+.StartRoom {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 16px;
   width: 100vw;
   height: 100vh;
-  padding: 20px;
 }
 
-.DrumsRow,
-.ControlsRow {
-  display: flex;
-  height: var(--drums-row-height);
-
-  & > section {
-    flex-grow: 1;
-    display: flex;
-    gap: 10px;
-    height: 80px;
-    padding: 10px;
-
-    div {
-      width: 60px;
-      height: 60px;
-      border-radius: 30px;
-      border: 1px solid yellow;
-
-      &.active {
-        background-color: yellow;
-      }
-    }
-  }
-
-  .KickDrumColumn {
-    /* background-color: red; */
-  }
-
-  .SnareDrumColumn {
-    /* background-color: green; */
-  }
-
-  .HatDrumColumn {
-    /* background-color: blue; */
-  }
+.StartRoom__title {
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-bright);
 }
 
-.EffectsZone {
-  display: grid;
-  grid-template-columns: 4;
-  grid-template-rows: 2;
-  gap: 10px;
-  padding: 10px;
-  height: calc(100vh - var(--drums-row-height) - var(--controls-row-height));
+.StartRoom__patch {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--label);
+}
 
-  & > div {
-    position: relative;
-    background-color: var(--darkest-grey);
-    border-radius: 30px;
-    overflow: hidden;
-
-    &:nth-child(1) {
-      grid-row: 1;
-      grid-column: 1;
-    }
-
-    &:nth-child(2) {
-      grid-row: 1;
-      grid-column: 2;
-    }
-
-    &:nth-child(3) {
-      grid-row: 1;
-      grid-column: 3;
-    }
-
-    &:nth-child(4) {
-      grid-row: 1;
-      grid-column: 4;
-    }
-
-    &:nth-child(5) {
-      grid-row: 2;
-      grid-column: 1;
-    }
-
-    &:nth-child(6) {
-      grid-row: 2;
-      grid-column: 2;
-    }
-
-    &:nth-child(7) {
-      grid-row: 2;
-      grid-column: 3;
-    }
-
-    &:nth-child(8) {
-      grid-row: 2;
-      grid-column: 4;
-    }
-
-    div {
-      position: absolute;
-      width: 60px;
-      height: 60px;
-      border-radius: 30px;
-      background-color: yellow;
-      cursor: pointer;
-    }
-  }
+.PatchError {
+  margin: 40px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--audio);
 }

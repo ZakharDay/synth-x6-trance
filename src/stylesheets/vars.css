@@ -12,6 +12,18 @@
   --background-dark-grey: #232323;
   --text-grey: #e1e1e1;
 
-  --drums-row-height: 80px;
-  --controls-row-height: 80px;
+  /* Ночной остров (docs/concept.md, раздел 9) */
+  --wall: #07090d;
+  --tile: #0f131a;
+  --tile-line: #1a2029;
+  --label: #56606c;
+  --text: #a8b1bc;
+  --text-bright: #dde4ea;
+  --cv: #3fd0c9;
+  --gate: #f2a93b;
+  --audio: #ff6f61;
+  --structure: #5fbf6a;
+
+  --font-ui: 'PT Root UI', Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
