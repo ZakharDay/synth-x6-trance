@@ -1,0 +1,26 @@
+.Button {
+  width: fit-content;
+  padding: 8px 10px;
+  font-size: 14px;
+  text-align: center;
+  text-transform: capitalize;
+  background-color: var(--white);
+  color: var(--black);
+  cursor: pointer;
+  user-select: none;
+}
+
+.Button:hover {
+  background-color: var(--white);
+  filter: brightness(90%);
+}
+
+.Button.disabled {
+  background-color: var(--grey);
+
+  &:hover {
+    background-color: var(--grey);
+    filter: none;
+    cursor: not-allowed;
+  }
+}
