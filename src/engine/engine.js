@@ -96,17 +96,33 @@ function createEngine(patch, options = {}) {
 
   Object.entries(patch.voices ?? {}).forEach(([id, spec]) => {
     const channel = mixer.createChannel(id, spec.channel)
-    const voice = createVoice(id, spec, { channel })
+    const voice = createVoice(id, spec, { channel, clock })
     registerVoiceParams(params, id, voice.params, spec.params)
     voices[id] = voice
   })
+
+  // Параметры send-эффектов доступны модуляции как 'send.*'
+  registerVoiceParams(params, 'send', mixer.params, patch.mix?.sendParams)
+
+  // Sidechain: удар источника (бочки) приседает музыкальные шины
+  const sidechainSource = voices[mixer.sidechainSource]
+  if (sidechainSource) {
+    const trigger = sidechainSource.trigger
+    sidechainSource.trigger = (time, event) => {
+      trigger(time, event)
+      mixer.duck(time)
+    }
+  }
 
   const sequencer = createSequencer({
     clock,
     structure,
     voices,
     grooves: patch.grooves ?? {},
-    phases: patch.structure.phases
+    phases: patch.structure.phases,
+    key: { root: patch.meta.root, scale: patch.meta.harmonyScale ?? 'minor' },
+    // Значения модуляторов для выбора вариантов (гармония, узоры)
+    getValues: (time) => history.at(time)?.values
   })
 
   const modulators = patch.modulators.map((spec) => ({
@@ -306,6 +322,14 @@ function createEngine(patch, options = {}) {
     return sequencer.stateAt(clock.audibleTime())
   }
 
+  // Запустить голос вручную (отладка, позже — участие зрителя),
+  // с квантованием к ближайшей шестнадцатой
+  function fire(voiceId, event = {}) {
+    if (!running) return
+    const time = clock.transport.nextSubdivision('16n')
+    voices[voiceId].trigger(time, { velocity: 0.8, ...event })
+  }
+
   // Сколько секунд назад голос звучал (для подсветки)
   function sinceHit(voiceId) {
     const now = clock.audibleTime()
@@ -331,7 +355,8 @@ function createEngine(patch, options = {}) {
     frameAt: history.at,
     currentFrame,
     currentStep,
-    sinceHit
+    sinceHit,
+    fire
   }
 }
 

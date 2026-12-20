@@ -263,6 +263,20 @@ export default class DebugView extends PureComponent {
           </span>
         </div>
         <div className="Controls__group">
+          <span className="Controls__label">события</span>
+          {engine.voices
+            .filter(({ spec }) => spec.manual)
+            .map(({ id, spec }) => (
+              <button
+                key={id}
+                className="DebugView__toggle"
+                onClick={() => engine.fire(id, spec.manual === true ? {} : spec.manual)}
+              >
+                {spec.name.toLowerCase()}
+              </button>
+            ))}
+        </div>
+        <div className="Controls__group">
           <span className="Controls__label">модуляция</span>
           <button
             className={`DebugView__toggle ${modulation ? 'is-active' : ''}`}
@@ -393,7 +407,7 @@ export default class DebugView extends PureComponent {
               </a>
             ))}
           </span>
-          <span>отладочный экран · этап 2: грув</span>
+          <span>отладочный экран · этап 4: мелодика</span>
         </footer>
       </div>
     )

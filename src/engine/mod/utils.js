@@ -34,6 +34,25 @@ function quantize(value, { root, scale, low, high }) {
   return notes[Math.max(0, index)]
 }
 
+// Диатоническая ступень: от ноты base (MIDI, обязана лежать в ладу)
+// пройти degree ступеней лада вверх или вниз. Для 7-ступенного лада
+// degree 2 — терция, 4 — квинта, 7 — октава.
+function degreeToMidi(base, degree, { root, scale }) {
+  const degrees = SCALES[scale]
+  const rootClass = NOTE_NAMES.indexOf(root)
+  const relative = (((base - rootClass) % 12) + 12) % 12
+  const index = degrees.indexOf(relative)
+
+  // Нота вне лада: двигаемся по полутонам, чтобы не упасть
+  if (index < 0) return base + degree
+
+  const total = index + degree
+  const octave = Math.floor(total / degrees.length)
+  const position = ((total % degrees.length) + degrees.length) % degrees.length
+
+  return base - relative + degrees[position] + 12 * octave
+}
+
 // Компаратор с гистерезисом, чтобы не дребезжал на пороге
 function createComparator(threshold, hysteresis = 0.02) {
   let state = 0
@@ -61,6 +80,7 @@ export {
   noteToMidi,
   midiToNote,
   quantize,
+  degreeToMidi,
   createComparator,
   createSlew
 }

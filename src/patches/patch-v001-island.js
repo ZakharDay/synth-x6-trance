@@ -19,7 +19,10 @@ export default {
     title: 'Island',
     bpm: 145,
     root: 'C',
+    // Лад для квантайзера (птицы, дерево): минор с красками Db и E
     scale: 'islandMinor',
+    // Лад для ступеней мелодий, аккордов и арпеджио
+    harmonyScale: 'minor',
     seed: 20261221
   },
 
@@ -192,7 +195,9 @@ export default {
     // Птицы поют, когда выпадает кубик; нота — тоже с кубика
     { from: 'birds', to: 'birds', velocity: 0.8, note: { source: 'birds', low: 'C6', high: 'G7' } },
     // Ритм дерева — евклидов, мелодия — медленно мутирующий Turing-регистр
-    { from: 'euclidWood', to: 'wood', velocity: 0.9, note: { source: 'turingBass', low: 'C3', high: 'G4' } }
+    { from: 'euclidWood', to: 'wood', velocity: 0.9, note: { source: 'turingBass', low: 'C3', high: 'G4' } },
+    // Зип отмечает начало каждой 16-тактовой фразы (когда S&H Гармония берёт новое значение)
+    { from: 'shHarmony', to: 'zap', velocity: 0.7 }
   ],
 
   // Голоса. params — авторские значения в реальных единицах (Гц, с, доли).
@@ -225,7 +230,7 @@ export default {
     clap: {
       name: 'Клэп',
       type: 'clap',
-      channel: { bus: 'drums', volume: -19 },
+      channel: { bus: 'drums', volume: -19, sends: { reverb: -20 } },
       params: { tone: 1300, decay: 0.14 }
     },
 
@@ -246,14 +251,56 @@ export default {
     birds: {
       name: 'Птицы',
       type: 'birds',
-      channel: { bus: 'nature', volume: -18 },
+      channel: { bus: 'nature', volume: -18, sends: { delay: -14, reverb: -10 } },
       params: { glide: 1.35, decay: 0.07, spacing: 0.075, brightness: 0.8, chirps: 4, spread: 0.8 }
     },
     wood: {
       name: 'Дерево',
       type: 'wood',
-      channel: { bus: 'drums', volume: -17 },
+      channel: { bus: 'drums', volume: -17, sends: { delay: -20 } },
       params: { decay: 0.16, hardness: 1.6, pitchDrop: 0.08, pan: -0.2 }
+    },
+
+    // Мелодика (шина music приседает от бочки — sidechain)
+    acid: {
+      name: 'Acid',
+      type: 'acid',
+      channel: { bus: 'music', volume: -14, sends: { delay: -18 } },
+      params: { cutoff: 500, resonance: 9, envAmount: 2200, envDecay: 0.16, accent: 0.6, glide: 0.06, gate: 0.55, drive: 0.3 }
+    },
+    arp: {
+      name: 'Арпеджио',
+      type: 'arp',
+      channel: { bus: 'music', volume: -14, sends: { delay: -8, reverb: -16 } },
+      params: { cutoff: 1500, resonance: 3, envAmount: 2500, decay: 0.12 }
+    },
+    hook: {
+      name: 'Хук',
+      type: 'hook',
+      channel: { bus: 'music', volume: -15, sends: { delay: -14, reverb: -10 } },
+      params: { cutoff: 3200, vibrato: 12, attack: 0.02, release: 0.25, glide: 0.04 }
+    },
+    pad: {
+      name: 'Пэд',
+      type: 'pad',
+      channel: { bus: 'music', volume: -8, sends: { reverb: -10 } },
+      params: { cutoff: 1400, detune: 30, width: 0.6, attack: 0.8, release: 2.5 }
+    },
+
+    // Эффекты. manual — можно запустить кнопкой в отладке
+    riser: {
+      name: 'Нарастание',
+      type: 'riser',
+      manual: { bars: 4 },
+      channel: { bus: 'fx', volume: -14, sends: { reverb: -10 } },
+      params: { bars: 4, from: 300, to: 9000 }
+    },
+    zap: {
+      name: 'Зип',
+      type: 'zap',
+      manual: true,
+      channel: { bus: 'fx', volume: -16, sends: { delay: -10, reverb: -14 } },
+      params: { from: 4200, to: 70, length: 0.16, growl: 1.2 }
     }
   },
 
@@ -264,6 +311,18 @@ export default {
     A: {
       harmony: { chords: ['C2'], barsPerChord: 1 },
       patterns: {
+        // Acid: три варианта, каждые 4 такта выбирает S&H Узор.
+        // Ступени от корня аккорда: 0 корень, 2 терция, 7 октава, 1b — Db
+        acid: {
+          variants: [
+            '0 0 7 0   . 0 1b~ 0   0 . 7^ 0   2 0 1b 0',
+            '0 . 0 7^  0 . 2 0     . 0 4~ 2   0 . 7 0',
+            '0 7 0 0   1b^ 0 7 0   0 7 0 2~   3 0 7^ 0'
+          ],
+          select: 'shPattern',
+          octave: 3
+        },
+        pad: { chord: [0, 2, 4], steps: 'x' + '-'.repeat(63), octave: 3, velocity: 0.45 },
         kick: 'X... X... X... X...',
         bass: {
           steps: '.xxx .xxx .xxx .xxx'.repeat(4),
@@ -277,8 +336,40 @@ export default {
     },
     // Грув B: рифф Ab–Bb–C–Eb, по аккорду на такт
     B: {
-      harmony: { chords: ['G#1', 'A#1', 'C2', 'D#2'], barsPerChord: 1 },
+      // Вариант прогрессии на каждую 16-тактовую фразу выбирает S&H Гармония
+      harmony: {
+        variants: [
+          ['G#1', 'A#1', 'C2', 'D#2'],
+          ['G#1', 'A#1', 'C2', 'C2'],
+          ['F1', 'G#1', 'A#1', 'C2']
+        ],
+        select: 'shHarmony',
+        barsPerChord: 1
+      },
       patterns: {
+        // Хук: C → Eb → F (такт) → C → Eb → Bb → G, от тоники, не от аккорда
+        hook: {
+          tokens: [
+            '0 - - - - - - -   2 - - - - - 3 -',
+            '- - - - - - - -   - - - - - - - .',
+            '0 - - - - - - -   2 - - - - - - 6',
+            '- - 4 - - - - -   - - - - - - - .'
+          ].join(' '),
+          octave: 5,
+          transpose: false
+        },
+        // Арпеджио по нотам аккорда, режим выбирает S&H Узор
+        arp: {
+          arp: {
+            steps: 'Xxxx Xxxx Xxxx Xxxx',
+            degrees: [0, 2, 4, 6],
+            octave: 4,
+            octaves: 2,
+            modes: ['up', 'updown', 'converge', 'down'],
+            select: 'shPattern'
+          }
+        },
+        pad: { chord: [0, 2, 4], steps: 'x' + '-'.repeat(15), octave: 3, velocity: 0.45 },
         kick: 'X... X... X... X...',
         bass: '.xxx .xxx .xxx .xxx',
         'hats.closed': 'oxox oxox oxox oxox',
@@ -294,8 +385,16 @@ export default {
       drums: { volume: 0 },
       bass: { volume: 0 },
       music: { volume: 0 },
-      nature: { volume: 0 }
+      nature: { volume: 0 },
+      fx: { volume: 0 }
     },
+    // Send-эффекты: задержка 3/16 (пунктирная восьмая) и реверб
+    sends: {
+      delay: { time: '8n.', feedback: 0.38, highpass: 300, lowpass: 3500, volume: -2 },
+      reverb: { roomSize: 0.82, dampening: 3000, volume: -8 }
+    },
+    // Музыкальная шина приседает от каждой бочки
+    sidechain: { source: 'kick', buses: ['music'], depth: 0.55, release: 0.2 },
     master: {
       volume: 4,
       compressor: { threshold: -14, ratio: 2.5, attack: 0.01, release: 0.15 },
