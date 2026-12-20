@@ -5,6 +5,7 @@ import { createStructure } from './structure.js'
 import { createHistory } from './history.js'
 import { createParamRegistry, registerVoiceParams, mapNormalized } from './params.js'
 import { createModulator } from './mod/index.js'
+import { quantize, noteToMidi } from './mod/utils.js'
 import { createMixer } from './mixer.js'
 import { createVoice } from './voices/index.js'
 import { createSequencer } from './sequencer.js'
@@ -139,6 +140,36 @@ function createEngine(patch, options = {}) {
     }
   })
 
+  // Триггеры: событие модулятора запускает голос.
+  // { from: 'birds', to: 'birds', velocity?, note?: { source, low, high } }
+  // Нота — значение source, квантованное в лад патча в диапазоне [low, high].
+  const triggers = (patch.triggers ?? []).map((spec, i) => {
+    const name = `триггер #${i} ${spec.from} → ${spec.to}`
+
+    if (!modulatorById.has(spec.from)) throw new Error(`${name}: нет модулятора ${spec.from}`)
+    if (!voices[spec.to]) throw new Error(`${name}: нет голоса ${spec.to}`)
+
+    let note = null
+
+    if (spec.note) {
+      if (!modulatorById.has(spec.note.source)) {
+        throw new Error(`${name}: нет модулятора ${spec.note.source} для ноты`)
+      }
+
+      note = {
+        source: spec.note.source,
+        scale: {
+          root: patch.meta.root,
+          scale: patch.meta.scale,
+          low: noteToMidi(spec.note.low),
+          high: noteToMidi(spec.note.high)
+        }
+      }
+    }
+
+    return { from: spec.from, voice: voices[spec.to], velocity: spec.velocity ?? 1, note }
+  })
+
   const targetPaths = [...targetRoutes.keys()]
   const missingWarned = new Set()
 
@@ -161,7 +192,8 @@ function createEngine(patch, options = {}) {
       gates: {},
       extras: {},
       modParams: {},
-      targets: {}
+      targets: {},
+      triggers: {}
     }
 
     // 1. Модуляторы
@@ -177,7 +209,7 @@ function createEngine(patch, options = {}) {
         resolved[param] = clamp01(norm)
       })
 
-      const { value, phase, gate, ...extra } = impl.compute(
+      const { value, phase, gate, trigger, ...extra } = impl.compute(
         bars,
         resolved,
         values,
@@ -187,8 +219,20 @@ function createEngine(patch, options = {}) {
       values[id] = value
       frame.phases[id] = phase
       frame.gates[id] = gate ?? 0
+      frame.triggers[id] = trigger === true
       frame.extras[id] = extra
       frame.modParams[id] = resolved
+    })
+
+    // Триггеры голосов
+    triggers.forEach(({ from, voice, velocity, note }) => {
+      if (!frame.triggers[from]) return
+
+      voice.trigger(time, {
+        velocity,
+        value: values[from],
+        note: note ? quantize(values[note.source], note.scale) : undefined
+      })
     })
 
     // 2–3. Внешние цели

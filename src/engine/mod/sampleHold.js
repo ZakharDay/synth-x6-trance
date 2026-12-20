@@ -28,7 +28,7 @@ function createSampleHold(spec) {
         gate = 1
       }
 
-      return { value: held, phase: bars / interval - slot, gate }
+      return { value: held, phase: bars / interval - slot, gate, trigger: gate === 1 }
     },
 
     reset() {

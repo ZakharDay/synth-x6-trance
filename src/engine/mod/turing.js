@@ -47,6 +47,8 @@ function createTuring(spec, { seed }) {
         lastStep = step
       }
 
+      const advanced = lastStep < step
+
       // Догоняем пропущенные шаги, чтобы регистр не зависел от частоты тиков
       while (lastStep < step) {
         let bit = bits[length - 1]
@@ -60,6 +62,7 @@ function createTuring(spec, { seed }) {
         value: registerValue(),
         phase: (step % length) / length,
         gate: bits[0],
+        trigger: advanced && bits[0] === 1,
         bits
       }
     },

@@ -9,7 +9,8 @@ import { createAudioLfo } from './audioLfo.js'
 // Каждый модулятор — объект:
 //   params              — модулируемые параметры и их базовые значения (0…1)
 //   sources             — (необязательно) от каких модуляторов он зависит
-//   compute(bars, params, values, time) → { value 0…1, phase 0…1, gate?, … }
+//   compute(bars, params, values, time) → { value 0…1, phase 0…1, gate?, trigger?, … }
+//                         trigger — событие началось в этом тике (запускает голоса)
 //   reset()             — вернуть начальное состояние
 
 const factories = {

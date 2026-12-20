@@ -7,6 +7,11 @@ import * as Tone from 'tone'
 //   master: { volume, compressor: {…}, limiter: дБ }
 // }
 // Канал голоса создаётся по voices.<id>.channel: { bus, volume, pan }.
+//
+// Все каналы стерео (channelCount: 2). По умолчанию Tone.Channel сводит
+// вход в моно, и стерео океана, цикад и панорамы птиц пропадало бы.
+
+const STEREO = { channelCount: 2 }
 
 function createMixer(mix = {}) {
   const masterSpec = mix.master ?? {}
@@ -20,7 +25,7 @@ function createMixer(mix = {}) {
     ...masterSpec.compressor
   })
   const limiter = new Tone.Limiter(masterSpec.limiter ?? -1)
-  const master = new Tone.Channel({ volume: masterSpec.volume ?? 0 })
+  const master = new Tone.Channel({ ...STEREO, volume: masterSpec.volume ?? 0 })
   const meter = new Tone.Meter({ smoothing: 0.6 })
 
   master.chain(compressor, limiter, Tone.getDestination())
@@ -29,7 +34,7 @@ function createMixer(mix = {}) {
   const buses = {}
 
   Object.entries(mix.buses ?? {}).forEach(([id, spec]) => {
-    buses[id] = new Tone.Channel({ volume: spec.volume ?? 0 }).connect(master)
+    buses[id] = new Tone.Channel({ ...STEREO, volume: spec.volume ?? 0 }).connect(master)
   })
 
   const channels = {}
@@ -42,6 +47,7 @@ function createMixer(mix = {}) {
     }
 
     const channel = new Tone.Channel({
+      ...STEREO,
       volume: spec.volume ?? 0,
       pan: spec.pan ?? 0
     }).connect(bus)

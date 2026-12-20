@@ -41,7 +41,7 @@ function createDice(spec, { seed }) {
         lastStep = step
       }
 
-      return { value, phase: bars * stepsPerBar - step, gate }
+      return { value, phase: bars * stepsPerBar - step, gate, trigger: gate === 1 }
     },
 
     reset

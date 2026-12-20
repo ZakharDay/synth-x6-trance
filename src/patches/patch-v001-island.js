@@ -98,7 +98,8 @@ export default {
       label: 'океан · волны',
       type: 'lfo',
       shape: 'sine',
-      period: 1.5,
+      // Волна ~6.6 с: дыхание океана, медленнее грува
+      period: 4,
       depth: 0.7
     },
     {
@@ -174,7 +175,24 @@ export default {
     { from: 'drift', to: 'pad.width', amount: 0.25 },
     { from: 'drift', to: 'send.reverbSize', amount: 0.2 },
     { from: 'surf', to: 'ocean.level', amount: 0.4 },
-    { from: 'surf', to: 'ocean.cutoff', amount: 0.3 }
+    { from: 'surf', to: 'ocean.cutoff', amount: 0.3 },
+
+    // Природа
+    // Цикады стрекочут со скоростью модулятора cicada (40–80 Гц, как у голоса)
+    { from: 'cicada', to: 'cicadas.rate', amount: 1, mode: 'uni' },
+    // Ночные насекомые громче, когда энергия цикла низкая
+    { from: 'breath', to: 'cicadas.level', amount: -0.25 },
+    { from: 'drift', to: 'cicadas.tone', amount: 0.2 },
+    { from: 'pendulum', to: 'wood.pan', amount: 0.3 }
+  ],
+
+  // Триггеры: событие модулятора запускает голос.
+  // note — значение source, квантованное в лад патча в диапазоне [low, high]
+  triggers: [
+    // Птицы поют, когда выпадает кубик; нота — тоже с кубика
+    { from: 'birds', to: 'birds', velocity: 0.8, note: { source: 'birds', low: 'C6', high: 'G7' } },
+    // Ритм дерева — евклидов, мелодия — медленно мутирующий Turing-регистр
+    { from: 'euclidWood', to: 'wood', velocity: 0.9, note: { source: 'turingBass', low: 'C3', high: 'G4' } }
   ],
 
   // Голоса. params — авторские значения в реальных единицах (Гц, с, доли).
@@ -209,6 +227,33 @@ export default {
       type: 'clap',
       channel: { bus: 'drums', volume: -19 },
       params: { tone: 1300, decay: 0.14 }
+    },
+
+    // Природа
+    ocean: {
+      name: 'Океан',
+      type: 'ocean',
+      channel: { bus: 'nature', volume: -12 },
+      params: { level: 0.5, cutoff: 800, foam: 5000 }
+    },
+    cicadas: {
+      name: 'Цикады',
+      type: 'cicadas',
+      channel: { bus: 'nature', volume: -8 },
+      // rate = 40: вся скорость приходит из модулятора cicada
+      params: { level: 0.5, rate: 40, tone: 6000 }
+    },
+    birds: {
+      name: 'Птицы',
+      type: 'birds',
+      channel: { bus: 'nature', volume: -18 },
+      params: { glide: 1.35, decay: 0.07, spacing: 0.075, brightness: 0.8, chirps: 4, spread: 0.8 }
+    },
+    wood: {
+      name: 'Дерево',
+      type: 'wood',
+      channel: { bus: 'drums', volume: -17 },
+      params: { decay: 0.16, hardness: 1.6, pitchDrop: 0.08, pan: -0.2 }
     }
   },
 
