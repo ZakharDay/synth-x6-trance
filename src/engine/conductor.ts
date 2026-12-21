@@ -1,6 +1,5 @@
 import { createHistory } from './history.ts'
-import type { Clock } from './clock.ts'
-import type { Mixer } from './mixer.ts'
+import type { BarClock } from './clock.ts'
 import type { Position, Structure } from './structure.ts'
 import type { ConductorSpec, GateRule, StructureSpec } from '../schema/form.ts'
 import type { VoiceSpec } from '../schema/sound.ts'
@@ -89,13 +88,20 @@ export type FormState = {
   mutes: Set<string>
 }
 
+// Громкость канала: дирижёр планирует её переходы
+type LevelParam = {
+  cancelAndHoldAtTime(time: number): unknown
+  setValueAtTime(value: number, time: number): unknown
+  linearRampToValueAtTime(value: number, time: number): unknown
+}
+
 type ConductorOptions = {
   spec?: ConductorSpec
   structure: Structure
   voices: Record<string, Voice>
   voiceSpecs: Record<string, VoiceSpec>
-  mixer: Mixer
-  clock: Clock
+  mixer: { channels: Record<string, { volume: LevelParam }> }
+  clock: BarClock
 }
 
 // Значения по умолчанию: так дирижёр звучал, пока они были в коде

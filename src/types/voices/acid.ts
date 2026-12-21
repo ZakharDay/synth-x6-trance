@@ -75,15 +75,15 @@ export default defineVoice({
   type: 'acid',
   describe: 'Acid в духе TB-303: пила → резонансный ФНЧ 24 дБ/окт с огибающей на ноту, акценты (ярче и громче), глайды между нотами, лёгкий перегруз. Огибающая фильтра прибавляется к базовому срезу (acid.cutoff), поэтому медленная модуляция среза и быстрая огибающая не мешают друг другу.',
   params: {
-    cutoff: { min: 100, max: 5000, curve: 'exp', default: 500 },
-    resonance: { min: 1, max: 22, curve: 'exp', default: 9 },
-    envAmount: { min: 0, max: 6000, default: 2200 },
-    envDecay: { min: 0.03, max: 0.6, curve: 'exp', default: 0.16 },
+    cutoff: { min: 100, max: 5000, curve: 'exp', default: 500, describe: 'Базовый срез фильтра, Гц' },
+    resonance: { min: 1, max: 22, curve: 'exp', default: 9, describe: 'Резонанс фильтра: выше — «квакает» сильнее' },
+    envAmount: { min: 0, max: 6000, default: 2200, describe: 'Насколько огибающая открывает фильтр, Гц' },
+    envDecay: { min: 0.03, max: 0.6, curve: 'exp', default: 0.16, describe: 'Затухание огибающей фильтра, с' },
     accent: { min: 0, max: 1, default: 0.6, describe: 'Насколько акцент ярче обычной ноты' },
     glide: { min: 0.01, max: 0.2, curve: 'exp', default: 0.06, describe: 'Время глайда, с' },
     gate: { min: 0.2, max: 1, default: 0.55, describe: 'Длина ноты в долях её длительности' },
-    drive: { min: 0, max: 1, default: 0.3 },
-    pan: { min: -1, max: 1, default: 0 }
+    drive: { min: 0, max: 1, default: 0.3, describe: 'Перегруз' },
+    pan: { min: -1, max: 1, default: 0, describe: 'Панорама: −1 слева, 1 справа' }
   },
   create: createAcid
 })

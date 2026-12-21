@@ -1,6 +1,6 @@
 import * as Tone from 'tone'
 
-import { percussive, createHitLog } from './envelope.ts'
+import { percussive, disposeAfter, createHitLog } from './envelope.ts'
 import { defineVoice, type ApplyParam, type VoiceContext, type VoiceEvent, type VoiceInstance, type VoiceState } from '../define.ts'
 
 // Зип: «лазер» psytrance — синус с FM, высота стремительно падает сверху вниз.
@@ -41,11 +41,7 @@ function createZap({ channel }: VoiceContext): VoiceInstance {
 
     carrier.start(time).stop(end + 0.05)
     modulator.start(time).stop(end + 0.05)
-    carrier.onstop = () => {
-      carrier.dispose()
-      modulator.dispose()
-      index.dispose()
-    }
+    disposeAfter(carrier, modulator, index)
 
     percussive(amp.gain, time, { peak: velocity, attack: 0.002, decay: state.length })
 
@@ -59,8 +55,8 @@ export default defineVoice({
   type: 'zap',
   describe: 'Зип: «лазер» psytrance — синус с FM, высота стремительно падает сверху вниз. Осциллятор создаётся на каждый зип, чтобы атака была одинаковой.',
   params: {
-    from: { min: 800, max: 9000, curve: 'exp', default: 4200 },
-    to: { min: 30, max: 400, curve: 'exp', default: 70 },
+    from: { min: 800, max: 9000, curve: 'exp', default: 4200, describe: 'Высота начала, Гц' },
+    to: { min: 30, max: 400, curve: 'exp', default: 70, describe: 'Высота конца, Гц' },
     length: { min: 0.03, max: 0.6, curve: 'exp', default: 0.16, describe: 'Длина падения, с' },
     growl: { min: 0, max: 4, default: 1.2, describe: 'Индекс FM: от чистого свиста до рычания' }
   },

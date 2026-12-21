@@ -5,7 +5,10 @@
     "clean": "rm -rf dist",
     "build": "bun run clean && bun run bun.config.prod.js",
     "typecheck": "tsc --noEmit",
-    "validate": "bun scripts/validate.ts"
+    "validate": "bun scripts/validate.ts",
+    "inspect": "bun scripts/inspect.ts",
+    "diff": "bun scripts/diff.ts",
+    "catalog": "bun scripts/catalog.ts"
   },
   "dependencies": {
     "classnames": "^2.5.1",

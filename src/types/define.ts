@@ -1,7 +1,7 @@
 import type * as Tone from 'tone'
 import type * as z from 'zod'
 
-import type { Clock } from '../engine/clock.ts'
+import type { BarClock } from '../engine/clock.ts'
 
 // Описание типа — деталь прибора, которая описывает себя сама.
 // Из описаний строятся схема патча, проверки, а позже — справочник и
@@ -48,7 +48,7 @@ export type VoiceEvent = {
   bars?: number
 }
 
-export type VoiceContext = { channel: Tone.Channel; clock: Clock }
+export type VoiceContext = { channel: Tone.Channel; clock: BarClock }
 
 // Значения параметров, которые голос читает в момент удара (затухание, глайд…)
 export type VoiceState = Record<string, number>

@@ -1,10 +1,11 @@
 import { noteToMidi, degreeToMidi, midiToNote, NOTE_NAMES } from './music.ts'
 import { createHistory } from './history.ts'
-import type { Clock } from './clock.ts'
+import type { BarClock } from './clock.ts'
 import type { Conductor } from './conductor.ts'
 import type { Key } from './music.ts'
 import type { Position, Structure } from './structure.ts'
 import type { PhaseSpec } from '../schema/form.ts'
+import type { PatchData } from '../schema/patch.ts'
 import type { ArpMode, ArpSpec, ChordSpec, DrumSpec, GrooveSpec, HarmonySpec, MelodicSpec, PatternSpec } from '../schema/grooves.ts'
 import type { Voice } from '../types/voices/index.ts'
 
@@ -178,7 +179,7 @@ type StepContext = {
 }
 
 type SequencerOptions = {
-  clock: Clock
+  clock: BarClock
   structure: Structure
   voices: Record<string, Voice>
   grooves: Record<string, GrooveSpec>
@@ -923,6 +924,19 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
   }
 }
 
+// Что секвенсор берёт из патча
+function sequencerPatch(patch: PatchData) {
+  return {
+    grooves: patch.grooves,
+    phases: patch.structure.phases,
+    // Какие слои звучат в каждой фазе — чтобы подписать редактируемые секвенции
+    layers: Object.fromEntries(Object.entries(patch.conductor?.phases ?? {}).map(([id, phase]) => [id, phase.layers])),
+    // Голоса, чьи секвенции можно править на стене
+    editable: patch.layout.sequencers ?? [],
+    key: { root: patch.meta.root, scale: patch.meta.harmonyScale ?? 'minor' } satisfies Key
+  }
+}
+
 export type Sequencer = ReturnType<typeof createSequencer>
 
-export { createSequencer, parsePattern, parseTokens, STEPS_PER_BAR }
+export { createSequencer, sequencerPatch, parsePattern, parseTokens, STEPS_PER_BAR }

@@ -92,4 +92,6 @@ function createParticipation(spec: ParticipationSpec = {}) {
   }
 }
 
+export type Participation = ReturnType<typeof createParticipation>
+
 export { createParticipation }

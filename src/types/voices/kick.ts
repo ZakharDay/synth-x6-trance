@@ -1,6 +1,6 @@
 import * as Tone from 'tone'
 
-import { percussive, createHitLog } from './envelope.ts'
+import { percussive, disposeAfter, createHitLog } from './envelope.ts'
 import { defineVoice, type ApplyParam, type VoiceContext, type VoiceEvent, type VoiceInstance, type VoiceState } from '../define.ts'
 
 // Бочка psytrance: синус со спадом высоты + щелчок из шума + сатурация.
@@ -54,7 +54,7 @@ function createKick({ channel }: VoiceContext): VoiceInstance {
     osc.frequency.setValueAtTime(start, time)
     osc.frequency.exponentialRampToValueAtTime(state.pitch, time + state.pitchDecay)
     osc.start(time).stop(time + length)
-    osc.onstop = () => osc.dispose()
+    disposeAfter(osc)
 
     percussive(body.gain, time, { peak: velocity * state.drive, decay: state.decay })
     percussive(clickGain.gain, time, {

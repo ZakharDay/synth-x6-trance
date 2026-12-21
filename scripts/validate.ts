@@ -1,36 +1,27 @@
-// Проверка патчей без браузера: bun run validate [файл…]
+// Проверка патчей без браузера: bun run validate [v001 | файл…]
 // Без аргументов — все патчи из src/patches/index.ts. Патчи старого формата
 // проверяются после перевода в текущий.
 // Код выхода 1, если есть ошибки (удобно для агентов и CI).
+import './silent.ts'
 
-import path from 'node:path'
+import { formatIssue, validatePatch } from '../src/schema/validate.ts'
+import { allPatches, loadPatch, run } from './load.ts'
 
-// Схема знает типы голосов, а голоса подключают Tone.js — без его баннера
-;(globalThis as any).TONE_SILENCE_LOGGING = true
-const { validatePatch, formatIssue } = await import('../src/schema/validate.ts')
+await run(async () => {
+  const names = process.argv.slice(2)
+  const entries = names.length ? await Promise.all(names.map(loadPatch)) : allPatches()
+  let failed = 0
 
-type Entry = { name: string; patch: unknown }
-
-async function load(files: string[]): Promise<Entry[]> {
-  if (files.length) {
-    return Promise.all(
-      files.map(async (file) => ({ name: file, patch: (await import(path.resolve(file))).default }))
+  for (const { name, patch } of entries) {
+    const { errors, warnings, migratedFrom } = validatePatch(patch)
+    const status = errors.length ? `ошибки (${errors.length})` : 'ок'
+    console.log(
+      `${name}: ${status}${warnings.length ? `, предупреждений ${warnings.length}` : ''}${migratedFrom ? `, переведён из формата ${migratedFrom}` : ''}`
     )
+    errors.forEach((issue) => console.log(`  ✗ ${formatIssue(issue)}`))
+    warnings.forEach((issue) => console.log(`  ! ${formatIssue(issue)}`))
+    if (errors.length) failed++
   }
-  const { patches } = await import('../src/patches/index.ts')
-  return patches.map((patch: any) => ({ name: patch?.meta?.id ?? '?', patch }))
-}
 
-const entries = await load(process.argv.slice(2))
-let failed = false
-
-for (const { name, patch } of entries) {
-  const { errors, warnings, migratedFrom } = validatePatch(patch)
-  const status = errors.length ? 'ошибки' : 'ок'
-  console.log(`${name}: ${status}${errors.length ? ` (${errors.length})` : ''}${warnings.length ? `, предупреждений ${warnings.length}` : ''}${migratedFrom ? `, переведён из формата ${migratedFrom}` : ''}`)
-  errors.forEach((issue) => console.log(`  ✗ ${formatIssue(issue)}`))
-  warnings.forEach((issue) => console.log(`  ! ${formatIssue(issue)}`))
-  if (errors.length) failed = true
-}
-
-process.exit(failed ? 1 : 0)
+  if (failed) process.exit(1)
+})

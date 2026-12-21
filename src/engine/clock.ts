@@ -79,5 +79,7 @@ function describePosition(bars: number) {
 }
 
 export type Clock = ReturnType<typeof createClock>
+// Счёт времени без транспорта — всё, что нужно секвенсору, дирижёру и голосам
+export type BarClock = Pick<Clock, 'barsAt' | 'barsToSeconds'>
 
 export { createClock, describePosition, BEATS_PER_BAR, STEPS_PER_BAR }

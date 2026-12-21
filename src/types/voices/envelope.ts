@@ -26,6 +26,14 @@ function gated(param: Tone.Param<'gain'>, time: number, { peak, attack = 0.002, 
   param.linearRampToValueAtTime(0, time + attack + hold + release)
 }
 
+// Удалить узлы удара, когда осциллятор доиграл. В офлайн-рендере (замер
+// громкости) часы Tone проходят раньше самого звука, и удаление вырезало бы
+// удар из записи — там узлы уходят вместе с контекстом
+function disposeAfter(source: Tone.Oscillator, ...nodes: Tone.ToneAudioNode[]) {
+  if (source.context.isOffline) return
+  source.onstop = () => [source, ...nodes].forEach((node) => node.dispose())
+}
+
 // Журнал ударов: интерфейс по нему подсвечивает голос в слышимый момент
 function createHitLog(size = 16): HitLog {
   const times = new Array<number>(size).fill(-Infinity)
@@ -50,4 +58,4 @@ function createHitLog(size = 16): HitLog {
   }
 }
 
-export { percussive, gated, createHitLog }
+export { percussive, gated, disposeAfter, createHitLog }

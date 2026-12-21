@@ -48,8 +48,8 @@ export default defineVoice({
   describe: 'Нарастание: белый шум через полосовой фильтр, который за `bars` тактов поднимается снизу вверх, громкость растёт, в конце — резкий срез. Запускается conductor-ом перед дропом (этап 5) или вручную из отладки.',
   params: {
     bars: { min: 1, max: 16, default: 4, describe: 'Длина по умолчанию, такты' },
-    from: { min: 100, max: 2000, curve: 'exp', default: 300 },
-    to: { min: 2000, max: 16000, curve: 'exp', default: 9000 }
+    from: { min: 100, max: 2000, curve: 'exp', default: 300, describe: 'Полоса шума в начале подъёма, Гц' },
+    to: { min: 2000, max: 16000, curve: 'exp', default: 9000, describe: 'Полоса шума в конце, Гц' }
   },
   create: createRiser
 })

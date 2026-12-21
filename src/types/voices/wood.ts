@@ -62,7 +62,7 @@ export default defineVoice({
     decay: { min: 0.03, max: 0.6, curve: 'exp', default: 0.16, describe: 'Затухание, с' },
     hardness: { min: 0, max: 4, default: 1.6, describe: 'Жёсткость удара: начальный индекс FM' },
     pitchDrop: { min: 0, max: 0.5, default: 0.08, describe: 'На сколько выше начинается удар (доля частоты)' },
-    pan: { min: -1, max: 1, default: -0.2 }
+    pan: { min: -1, max: 1, default: -0.2, describe: 'Панорама: −1 слева, 1 справа' }
   },
   create: createWood
 })

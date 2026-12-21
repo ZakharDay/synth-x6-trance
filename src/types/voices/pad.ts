@@ -59,12 +59,12 @@ export default defineVoice({
   type: 'pad',
   describe: 'Пэд: тёплый аккорд из «толстых» пил, медленная атака и длинный хвост. «Плавный рандом» (drift) двигает расстройку и ширину — тёплый ночной воздух.',
   params: {
-    cutoff: { min: 200, max: 6000, curve: 'exp', default: 1400 },
+    cutoff: { min: 200, max: 6000, curve: 'exp', default: 1400, describe: 'Срез фильтра, Гц' },
     detune: { min: 0, max: 70, default: 30, describe: 'Расстройка голосов, центы. Меняем только заметные сдвиги: set() у полифонического синта обходит все голоса' },
     lowCut: { min: 40, max: 800, curve: 'exp', default: 220, describe: 'Срез низов пэда, Гц' },
-    width: { min: 0, max: 1, default: 0.6 },
-    attack: { min: 0.01, max: 4, curve: 'exp', default: 0.8 },
-    release: { min: 0.1, max: 8, curve: 'exp', default: 2.5 }
+    width: { min: 0, max: 1, default: 0.6, describe: 'Ширина стерео' },
+    attack: { min: 0.01, max: 4, curve: 'exp', default: 0.8, describe: 'Атака, с' },
+    release: { min: 0.1, max: 8, curve: 'exp', default: 2.5, describe: 'Затухание после аккорда, с' }
   },
   create: createPad
 })

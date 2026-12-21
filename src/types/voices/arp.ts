@@ -57,10 +57,10 @@ export default defineVoice({
   type: 'arp',
   describe: 'Арпеджио: короткий щипок — квадрат + расстроенная пила через ФНЧ с быстрой огибающей. Яркость (arp.cutoff) двигает «LFO 13 тактов» (wave), пространство даёт задержка 3/16.',
   params: {
-    cutoff: { min: 200, max: 8000, curve: 'exp', default: 1500 },
-    resonance: { min: 0.5, max: 12, curve: 'exp', default: 3 },
-    envAmount: { min: 0, max: 6000, default: 2500 },
-    decay: { min: 0.03, max: 0.5, curve: 'exp', default: 0.12 }
+    cutoff: { min: 200, max: 8000, curve: 'exp', default: 1500, describe: 'Базовый срез фильтра, Гц' },
+    resonance: { min: 0.5, max: 12, curve: 'exp', default: 3, describe: 'Резонанс фильтра' },
+    envAmount: { min: 0, max: 6000, default: 2500, describe: 'Насколько огибающая открывает фильтр, Гц' },
+    decay: { min: 0.03, max: 0.5, curve: 'exp', default: 0.12, describe: 'Затухание ноты, с' }
   },
   create: createArp
 })

@@ -54,8 +54,8 @@ export default defineVoice({
   type: 'clap',
   describe: 'Клэп: шум через полосовой фильтр, огибающая из нескольких коротких всплесков (как несколько ладоней) и хвост.',
   params: {
-    tone: { min: 600, max: 4000, curve: 'exp', default: 1300 },
-    decay: { min: 0.04, max: 0.5, curve: 'exp', default: 0.14 },
+    tone: { min: 600, max: 4000, curve: 'exp', default: 1300, describe: 'Тон хлопка, Гц' },
+    decay: { min: 0.04, max: 0.5, curve: 'exp', default: 0.14, describe: 'Длина хвоста, с' },
     spread: { min: 0.004, max: 0.02, default: 0.009, describe: 'Расстояние между всплесками, с' }
   },
   create: createClap

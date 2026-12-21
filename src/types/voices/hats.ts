@@ -64,12 +64,12 @@ export default defineVoice({
   type: 'hats',
   describe: 'Хэты из шума. Две дорожки: closed (короткий) и open (длинный, на офбит). Закрытый хэт глушит открытый, как на драм-машине.',
   params: {
-    pan: { min: -1, max: 1, default: 0 },
+    pan: { min: -1, max: 1, default: 0, describe: 'Панорама: −1 слева, 1 справа' },
     tone: { min: 3000, max: 13000, curve: 'exp', default: 8000, describe: 'Яркость: срез ФВЧ закрытого хэта, Гц (открытый — на шаг ниже)' },
-    closedDecay: { min: 0.01, max: 0.15, curve: 'exp', default: 0.035 },
-    openDecay: { min: 0.05, max: 0.8, curve: 'exp', default: 0.22 },
+    closedDecay: { min: 0.01, max: 0.15, curve: 'exp', default: 0.035, describe: 'Длина закрытого хэта, с' },
+    openDecay: { min: 0.05, max: 0.8, curve: 'exp', default: 0.22, describe: 'Длина открытого хэта, с' },
     closedLevel: { min: 0, max: 1, default: 0.45, describe: 'Баланс дорожек' },
-    openLevel: { min: 0, max: 1, default: 0.8 }
+    openLevel: { min: 0, max: 1, default: 0.8, describe: 'Громкость открытого хэта' }
   },
   capabilities: { lanes: ['closed', 'open'] },
   create: createHats

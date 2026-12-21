@@ -106,16 +106,16 @@ export default defineVoice({
   type: 'lead',
   describe: 'Лид: goa-лид. Две слегка расстроенные пилы и квадрат на октаву выше → резонансный ФНЧ 24 дБ/окт с хлёсткой огибающей на ноту → перегруз после фильтра (с высоким резонансом и drive — «визжит») → срез низов. Между нотами — глайды, на длинных нотах раскрывается вибрато. Огибающая фильтра прибавляется к базовому срезу, который ведёт энергия цикла.',
   params: {
-    cutoff: { min: 150, max: 6000, curve: 'exp', default: 900 },
-    resonance: { min: 1, max: 25, curve: 'exp', default: 12 },
-    envAmount: { min: 0, max: 8000, default: 3500 },
-    envDecay: { min: 0.03, max: 1, curve: 'exp', default: 0.22 },
+    cutoff: { min: 150, max: 6000, curve: 'exp', default: 900, describe: 'Базовый срез фильтра, Гц' },
+    resonance: { min: 1, max: 25, curve: 'exp', default: 12, describe: 'Резонанс фильтра' },
+    envAmount: { min: 0, max: 8000, default: 3500, describe: 'Насколько огибающая открывает фильтр, Гц' },
+    envDecay: { min: 0.03, max: 1, curve: 'exp', default: 0.22, describe: 'Затухание огибающей фильтра, с' },
     drive: { min: 0, max: 1, default: 0.45, describe: 'Перегруз после фильтра. Кривая шейпера пересчитывается при изменении, поэтому игнорируем мелкие сдвиги' },
     edge: { min: 0, max: 0.5, default: 0.12, describe: 'Доля квадрата на октаву выше — «свист» поверх пил' },
-    glide: { min: 0.01, max: 0.3, curve: 'exp', default: 0.07 },
-    vibrato: { min: 0, max: 60, default: 14 },
-    attack: { min: 0.002, max: 0.2, curve: 'exp', default: 0.004 },
-    release: { min: 0.02, max: 1, curve: 'exp', default: 0.12 }
+    glide: { min: 0.01, max: 0.3, curve: 'exp', default: 0.07, describe: 'Время глайда, с' },
+    vibrato: { min: 0, max: 60, default: 14, describe: 'Глубина вибрато на длинных нотах, центы' },
+    attack: { min: 0.002, max: 0.2, curve: 'exp', default: 0.004, describe: 'Атака, с' },
+    release: { min: 0.02, max: 1, curve: 'exp', default: 0.12, describe: 'Затухание после ноты, с' }
   },
   create: createLead
 })

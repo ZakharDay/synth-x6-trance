@@ -227,6 +227,11 @@ function createMixer(mix: MixSpec) {
     gates.channels[voiceId]!.setMuted(muted)
   }
 
+  // Звук голоса после канала — для замера громкости (src/tools/measure.ts)
+  function channelOutput(voiceId: string): Tone.ToneAudioNode {
+    return gates.channels[voiceId]!.node
+  }
+
   function isMuted(voiceId: string): boolean {
     return gates.channels[voiceId]!.muted
   }
@@ -311,6 +316,7 @@ function createMixer(mix: MixSpec) {
     duckers,
     sidechainSource: sidechain?.source ?? null,
     createChannel,
+    channelOutput,
     duck,
     setMute,
     isMuted,

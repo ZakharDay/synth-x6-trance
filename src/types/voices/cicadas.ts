@@ -54,7 +54,7 @@ export default defineVoice({
   type: 'cicadas',
   describe: 'Цикады: непрерывный голос. Два хора насекомых (левый и правый) — узкие полосы высокого шума с быстрой амплитудной модуляцией 40–80 Гц (тот самый LFO на скорости аудио) и медленным «накатом» громкости.',
   params: {
-    level: { min: 0, max: 1, default: 0.5 },
+    level: { min: 0, max: 1, default: 0.5, describe: 'Громкость хора' },
     rate: { min: 40, max: 80, default: 60, describe: 'Скорость стрекота, Гц (правый хор чуть быстрее)' },
     tone: { min: 3500, max: 9000, curve: 'exp', default: 6000, describe: 'Высота хора, Гц' }
   },

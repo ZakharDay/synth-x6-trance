@@ -83,14 +83,14 @@ export default defineVoice({
   describe: 'Катящийся бас: две расстроенные пилы + синус-саб → ФНЧ 24 дБ/окт. У фильтра своя огибающая на каждую ноту: она прибавляется к базовому срезу, поэтому модуляция среза (bass.cutoff) и огибающая не мешают друг другу.',
   params: {
     cutoff: { min: 60, max: 4000, curve: 'exp', default: 220, describe: 'Базовый срез фильтра, Гц' },
-    resonance: { min: 0.5, max: 14, curve: 'exp', default: 3 },
+    resonance: { min: 0.5, max: 14, curve: 'exp', default: 3, describe: 'Резонанс фильтра' },
     envAmount: { min: 0, max: 6000, default: 1400, describe: 'Насколько огибающая открывает фильтр, Гц' },
     envDecay: { min: 0.01, max: 0.4, curve: 'exp', default: 0.07, describe: 'Затухание огибающей фильтра, с' },
     gate: { min: 0.15, max: 1, default: 0.6, describe: 'Длина ноты в долях шестнадцатой' },
-    sub: { min: 0, max: 1, default: 0.55 },
+    sub: { min: 0, max: 1, default: 0.55, describe: 'Громкость синус-саба' },
     saw: { min: 0, max: 1, default: 0.5, describe: 'Громкость пил: меньше — меньше середины и жужжания, бас глубже' },
     attack: { min: 0.001, max: 0.02, curve: 'exp', default: 0.002, describe: 'Атака ноты, с: чуть длиннее — мягче щелчок в начале' },
-    detune: { min: 0, max: 30, default: 7 }
+    detune: { min: 0, max: 30, default: 7, describe: 'Расстройка пил, центы' }
   },
   create: createBass
 })

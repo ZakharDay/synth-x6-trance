@@ -44,7 +44,7 @@ export default defineVoice({
   params: {
     tone: { min: 120, max: 400, curve: 'exp', default: 190, describe: 'Высота тела, Гц' },
     snappy: { min: 0, max: 1, default: 0.7, describe: 'Доля шума (пружин)' },
-    decay: { min: 0.03, max: 0.4, curve: 'exp', default: 0.11 }
+    decay: { min: 0.03, max: 0.4, curve: 'exp', default: 0.11, describe: 'Затухание, с' }
   },
   create: createSnare
 })
