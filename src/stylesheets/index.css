@@ -2,35 +2,3 @@ body {
   background-color: var(--wall);
   color: var(--text);
 }
-
-.StartRoom {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  width: 100vw;
-  height: 100vh;
-}
-
-.StartRoom__title {
-  font-size: 13px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-bright);
-}
-
-.StartRoom__patch {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--label);
-}
-
-.PatchError {
-  margin: 40px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  color: var(--audio);
-}

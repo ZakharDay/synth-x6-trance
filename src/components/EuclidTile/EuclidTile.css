@@ -1,0 +1,21 @@
+.EuclidTile {
+  .ring {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    margin: 2px 0;
+  }
+
+  .step {
+    fill: var(--tile-line);
+
+    &.is-hit {
+      fill: color-mix(in srgb, var(--gate) 55%, var(--tile));
+    }
+
+    &.is-current {
+      stroke: var(--text-bright);
+      stroke-width: 1.2;
+    }
+  }
+}

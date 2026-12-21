@@ -1,10 +1,10 @@
 {
-  // TypeScript вводится постепенно: .ts/.tsx проверяются строго, .js/.jsx
-  // пока только участвуют в сборке типов (checkJs выключен).
+  // Весь код — на TypeScript; allowJs нужен только настройкам сборки
+  // (bun.config.*.js), их tsc читает, но не проверяет.
   // Bun запускает TS сам, tsc нужен только для проверки: bun run typecheck
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",

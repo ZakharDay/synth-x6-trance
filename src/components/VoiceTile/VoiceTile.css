@@ -1,0 +1,22 @@
+.VoiceTile {
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .hit {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--audio);
+    opacity: calc(0.1 + var(--hit) * 0.9);
+  }
+
+  .knobs {
+    display: flex;
+    gap: 8px;
+  }
+}

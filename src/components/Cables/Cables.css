@@ -1,0 +1,75 @@
+.Cables {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+
+  .cable {
+    --sig: 0;
+
+    fill: none;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-opacity: calc(0.18 + var(--sig) * 0.62);
+    transition: stroke-opacity 0.25s;
+
+    &.cv {
+      stroke: var(--cv);
+    }
+
+    &.gate {
+      stroke: var(--gate);
+      stroke-opacity: calc(0.2 + var(--sig) * 0.8);
+    }
+
+    /* Дирижёр → голоса: пороги энергии, нарастания, сбивки, глушение */
+    &.conductor {
+      stroke: var(--structure);
+      stroke-width: 1;
+      stroke-opacity: calc(0.15 + var(--sig) * 0.7);
+    }
+
+    /* Высота нот (pitch): пунктир цвета триггеров, вспыхивает с ударом голоса */
+    &.pitch {
+      stroke: var(--gate);
+      stroke-dasharray: 1.5 3;
+      stroke-opacity: calc(0.25 + var(--sig) * 0.75);
+    }
+
+    /* Выбор варианта (select): пунктир, вспыхивает, когда S&H берёт значение */
+    &.select {
+      stroke: var(--structure);
+      stroke-dasharray: 3 3;
+      stroke-opacity: calc(0.2 + var(--sig) * 0.8);
+    }
+
+    &.audio {
+      stroke: var(--audio);
+      stroke-width: 0.9;
+      stroke-opacity: calc(0.07 + var(--sig) * 0.45);
+    }
+  }
+
+  .jack {
+    fill: var(--wall);
+    stroke-width: 1.1;
+
+    &.cv {
+      stroke: var(--cv);
+    }
+
+    &.gate,
+    &.pitch {
+      stroke: var(--gate);
+    }
+
+    &.conductor,
+    &.select {
+      stroke: var(--structure);
+    }
+
+    &.audio {
+      stroke: var(--audio);
+    }
+  }
+}

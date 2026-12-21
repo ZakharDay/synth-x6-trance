@@ -1,0 +1,50 @@
+.ChannelStrip {
+  .pan {
+    position: relative;
+    width: 70%;
+    height: 1px;
+    margin: 6px 0 4px;
+    background: var(--tile-line);
+  }
+
+  .dot {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: var(--text);
+  }
+
+  .sends {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 80%;
+  }
+
+  .send {
+    --v: 0;
+
+    display: flex;
+    align-items: center;
+    gap: 3px;
+
+    i {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cv) calc(var(--v) * 100%), var(--tile-line) 0);
+    }
+
+    &.is-off {
+      opacity: 0.35;
+    }
+  }
+
+  &[data-state='off'] .pan,
+  &[data-state='off'] .sends {
+    opacity: 0.3;
+  }
+}

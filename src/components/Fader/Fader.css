@@ -1,0 +1,33 @@
+.Fader {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-height: 0;
+
+  .track {
+    position: relative;
+    width: 2px;
+    background: var(--tile-line);
+  }
+
+  .mark {
+    position: absolute;
+    left: -5px;
+    width: 12px;
+    height: 2px;
+    margin-bottom: -1px;
+  }
+
+  /* Метка автора — громкость из патча; живая — после дирижёра */
+  .mark.author {
+    height: 4px;
+    margin-bottom: -2px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--label);
+  }
+
+  .mark.live {
+    background: var(--text-bright);
+    transition: bottom 0.1s linear;
+  }
+}

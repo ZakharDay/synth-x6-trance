@@ -1,0 +1,58 @@
+.MixerStrip {
+  align-items: center;
+  padding: 5px 4px 5px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+
+  &[data-state='silent'] {
+    opacity: 0.45;
+  }
+
+  .name {
+    max-width: 100%;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    font-size: 8.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-bright);
+  }
+
+  /* Имя шины в две строки: «Шина» / «drums» */
+  .name.two {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+
+    span:last-child {
+      font-family: var(--font-mono);
+      font-weight: 400;
+      color: var(--text);
+    }
+  }
+
+  .volume {
+    margin: 1px 0 3px;
+    color: var(--text);
+  }
+
+  .status {
+    margin-top: 3px;
+  }
+
+  &[data-state='on'] .status {
+    color: var(--audio);
+  }
+
+  &[data-state='muted'] .status,
+  &[data-state='off'] .status {
+    color: var(--gate);
+  }
+
+  &[data-state='off'] .Fader {
+    opacity: 0.3;
+  }
+}

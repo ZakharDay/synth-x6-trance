@@ -1,0 +1,22 @@
+.MuteButton {
+  width: 80%;
+  margin-top: 3px;
+  padding: 1px 0;
+  border: 1px solid var(--tile-line);
+  border-radius: 2px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-bright);
+  }
+
+  &.is-on {
+    border-color: var(--gate);
+    background: var(--gate);
+    color: var(--wall);
+  }
+}

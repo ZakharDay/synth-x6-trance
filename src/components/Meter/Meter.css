@@ -1,0 +1,25 @@
+.Meter {
+  --v: 0;
+
+  position: relative;
+  width: 3px;
+  background: var(--tile-line);
+
+  .fill {
+    position: absolute;
+    inset: 0;
+    background: var(--meter, var(--audio));
+    transform: scaleY(var(--v));
+    transform-origin: bottom;
+  }
+
+  &.horizontal {
+    width: auto;
+    height: 2px;
+
+    .fill {
+      transform: scaleX(var(--v));
+      transform-origin: left;
+    }
+  }
+}

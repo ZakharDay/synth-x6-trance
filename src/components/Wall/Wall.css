@@ -1,0 +1,76 @@
+/* Патч на стене. Размеры — в дизайнерских пикселях, сцена масштабируется
+   целиком. Своё содержимое — через >, чтобы не задеть плитки */
+
+.Wall {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 0 48px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--wall);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+
+  /* Рамка держит место отмасштабированной сцены; margin: auto центрирует
+     её, пока стена помещается, и прижимает к верху, когда нужна прокрутка */
+  > .frame {
+    flex-shrink: 0;
+    margin: auto;
+  }
+
+  > .frame > .stage {
+    display: flex;
+    flex-direction: column;
+    transform-origin: top left;
+
+    > .patch {
+      position: relative;
+      margin-top: 20px;
+    }
+
+    /* Подпись ряда — в отступе над рядом */
+    > .patch > .row {
+      position: absolute;
+      left: 0;
+      transform: translateY(-17px);
+      font-family: var(--font-mono);
+      font-size: 8px;
+      letter-spacing: 0.06em;
+      color: var(--label);
+      opacity: 0.55;
+    }
+
+    > .hint {
+      margin-top: 16px;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      text-align: center;
+      color: var(--label);
+      opacity: 0.45;
+    }
+  }
+
+  /* Фокус: плитка и её связи, остальное отступает */
+  &.has-focus {
+    .Tile:not(.is-related) {
+      opacity: 0.25;
+    }
+
+    .Cables .cable:not(.is-related) {
+      stroke-opacity: 0.03;
+    }
+
+    .Cables .cable.is-related {
+      stroke-width: 1.7;
+      stroke-opacity: calc(0.55 + var(--sig) * 0.45);
+    }
+
+    .Cables .jack {
+      opacity: 0.25;
+    }
+  }
+}

@@ -1,0 +1,168 @@
+.ConductorMap {
+  &.panel {
+    padding-bottom: 8px;
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 12px;
+    font-family: var(--font-mono);
+    font-size: 7px;
+    color: var(--label);
+
+    i {
+      display: inline-block;
+      width: 10px;
+      height: 6px;
+      margin-left: 8px;
+    }
+
+    .on {
+      background: var(--audio);
+    }
+
+    .gated {
+      background: repeating-linear-gradient(90deg, var(--audio) 0 1px, transparent 1px 3px);
+    }
+
+    .muted {
+      background: repeating-linear-gradient(135deg, var(--gate) 0 1px, transparent 1px 3px);
+    }
+
+    .event {
+      background: var(--structure);
+    }
+  }
+
+  .map {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    min-height: 0;
+    margin-top: 6px;
+  }
+
+  .labels {
+    display: flex;
+    flex-direction: column;
+    width: 86px;
+    font-family: var(--font-mono);
+    font-size: 7px;
+    color: var(--label);
+  }
+
+  .label {
+    height: 11px;
+    line-height: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    em {
+      font-style: normal;
+      color: var(--structure);
+    }
+
+    &.sections {
+      height: 12px;
+    }
+
+    &.energy {
+      height: 32px;
+      line-height: 32px;
+    }
+  }
+
+  .lanes {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .names {
+    position: relative;
+    height: 12px;
+
+    .name {
+      position: absolute;
+      top: 0;
+      padding-left: 3px;
+      font-family: var(--font-mono);
+      font-size: 7px;
+      color: var(--label);
+      white-space: nowrap;
+    }
+  }
+
+  svg.energy {
+    display: block;
+    width: 100%;
+    height: 32px;
+  }
+
+  .curve {
+    fill: none;
+    stroke: var(--cv);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .threshold {
+    stroke: var(--structure);
+    stroke-dasharray: 2 2;
+    stroke-width: 1;
+    opacity: 0.6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .row {
+    display: block;
+    width: 100%;
+    height: 11px;
+
+    .run {
+      fill: var(--audio);
+    }
+
+    /* Слой есть в секции, но закрыт порогом энергии */
+    .run.gated {
+      opacity: 0.18;
+    }
+
+    /* События, которые дирижёр играет сам: дробь, сбивки, шумовой подъём */
+    .event {
+      fill: var(--structure);
+
+      &.fill {
+        opacity: 0.85;
+      }
+    }
+
+    /* Глушение дирижёром */
+    .muted {
+      fill: var(--gate);
+      opacity: 0.75;
+    }
+  }
+
+  .boundary {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--tile-line);
+    pointer-events: none;
+  }
+
+  .cursor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    margin-left: -0.5px;
+    background: var(--text-bright);
+    pointer-events: none;
+  }
+}

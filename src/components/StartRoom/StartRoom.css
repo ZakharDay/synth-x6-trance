@@ -1,0 +1,22 @@
+.StartRoom {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  width: 100vw;
+  height: 100vh;
+
+  .title {
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-bright);
+  }
+
+  .patch {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--label);
+  }
+}

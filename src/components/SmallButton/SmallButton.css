@@ -1,0 +1,23 @@
+.SmallButton {
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--label);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-bright);
+  }
+
+  &.outlined {
+    border: 1px solid var(--tile-line);
+  }
+
+  &.is-selected {
+    background: var(--tile-line);
+    color: var(--text-bright);
+  }
+}

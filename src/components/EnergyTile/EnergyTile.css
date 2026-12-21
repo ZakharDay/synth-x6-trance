@@ -1,0 +1,38 @@
+.EnergyTile {
+  .plot {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    margin: 6px 0 2px;
+    overflow: visible;
+  }
+
+  .curve {
+    fill: none;
+    stroke: var(--cv);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .gate line {
+    stroke: var(--structure);
+    stroke-dasharray: 2 2;
+    stroke-width: 1;
+    opacity: 0.6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .cursor {
+    stroke: var(--text-bright);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .gates {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 6.5px;
+    color: var(--structure);
+  }
+}

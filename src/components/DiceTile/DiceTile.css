@@ -1,0 +1,17 @@
+.DiceTile {
+  .dice {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .face {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--tile-line);
+    border-radius: 3px;
+    background: var(--gate);
+    opacity: calc(0.08 + var(--flash) * 0.92);
+  }
+}

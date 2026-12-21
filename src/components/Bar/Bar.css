@@ -1,0 +1,30 @@
+.Bar {
+  position: relative;
+  flex-shrink: 0;
+  height: 2px;
+  margin-top: 5px;
+  background: var(--tile-line);
+
+  .fill {
+    height: 100%;
+    background: var(--cv);
+    transform: scaleX(var(--v));
+    transform-origin: left;
+  }
+
+  .touch {
+    position: absolute;
+    top: -3px;
+    left: calc(50% + var(--touch) * 50%);
+    width: 2px;
+    height: 8px;
+    margin-left: -1px;
+    background: var(--gate);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+}
+
+.Tile.is-touched .Bar .touch {
+  opacity: 1;
+}

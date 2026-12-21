@@ -1,0 +1,124 @@
+.Tile {
+  --v: 0;
+  --phase: 0;
+  --flash: 0;
+  --hit: 0;
+  --touch: 0;
+
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 7px 8px 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--tile);
+  transition:
+    opacity 0.35s,
+    background-color 0.2s;
+
+  &.is-touchable {
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  &.is-playable {
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  &.is-touchable:hover,
+  &.is-playable:hover {
+    background: #131821;
+  }
+
+  &.is-silent {
+    opacity: 0.3;
+  }
+
+  &.is-fired {
+    animation: tile-fired 0.6s ease-out;
+  }
+
+  &.is-denied {
+    animation: tile-denied 0.4s ease-out;
+  }
+
+  /* Раскрытая панель — поверх кабелей, чтобы провода не мешали правке */
+  &.panel {
+    z-index: 3;
+    padding-bottom: 7px;
+    box-shadow: 0 0 0 1px var(--tile-line);
+  }
+
+  .foot,
+  .readout {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: auto;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    white-space: nowrap;
+    color: var(--label);
+  }
+
+  .readout {
+    color: var(--text);
+  }
+
+  .extra {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--label);
+  }
+
+  /* Метка в правом верхнем углу: у плитки есть панель (seq; у малого — rule,
+     правило дирижёра; у дирижёра — карта). У раскрытой — подсвечена */
+  &.has-mark::after {
+    content: attr(data-mark) ' ▾';
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    padding: 1px 4px;
+    border: 1px solid var(--tile-line);
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 7px;
+    line-height: 1.2;
+    color: var(--label);
+    pointer-events: none;
+  }
+
+  &.has-mark:hover::after {
+    color: var(--text-bright);
+  }
+
+  &.has-mark.is-open {
+    box-shadow: inset 0 -2px 0 var(--audio);
+
+    &::after {
+      content: attr(data-mark) ' ▴';
+      border-color: var(--audio);
+      color: var(--audio);
+    }
+  }
+}
+
+@keyframes tile-fired {
+  from {
+    box-shadow: inset 0 0 0 1px var(--audio);
+  }
+  to {
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+@keyframes tile-denied {
+  from {
+    box-shadow: inset 0 0 0 1px var(--tile-line);
+  }
+  to {
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}

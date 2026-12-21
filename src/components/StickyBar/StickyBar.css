@@ -1,0 +1,22 @@
+.StickyBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 14px 32px 10px;
+  border-bottom: 1px solid var(--tile);
+  background: var(--wall);
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+
+  &.is-shown {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

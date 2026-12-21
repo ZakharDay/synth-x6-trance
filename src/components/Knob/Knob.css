@@ -1,0 +1,31 @@
+.Knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .track,
+  .value {
+    fill: none;
+    stroke-width: 2;
+    transform: rotate(-90deg);
+  }
+
+  .track {
+    stroke: var(--tile-line);
+  }
+
+  .value {
+    stroke: var(--cv);
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 100;
+  }
+}

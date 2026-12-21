@@ -1,0 +1,16 @@
+.Caption {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--label);
+
+  i {
+    margin-left: 10px;
+    font-style: normal;
+    color: var(--label);
+    opacity: 0.6;
+  }
+}

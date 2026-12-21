@@ -1,0 +1,45 @@
+.ConductorTile {
+  gap: 8px;
+
+  .position {
+    margin-left: auto;
+    /* место для метки «карта ▾» в углу */
+    margin-right: 46px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text);
+  }
+
+  .now {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    color: var(--label);
+
+    b {
+      margin-right: 8px;
+      font-weight: 400;
+      color: var(--text-bright);
+    }
+  }
+
+  .mode {
+    margin-left: auto;
+    color: var(--gate);
+  }
+
+  .energy {
+    margin-left: auto;
+  }
+
+  /* Энергия у дирижёра — тоньше линии секций */
+  .Bar {
+    height: 1px;
+
+    .fill {
+      background: var(--structure);
+    }
+  }
+}

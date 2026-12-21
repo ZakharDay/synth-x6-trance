@@ -130,6 +130,8 @@ src/components/
 
 Порядок: мелкие детали (Knob, Bar, Meter, Fader, MuteButton, Tile) → плитки → панели (SequencerPanel, StepGrid, PianoRoll, RollPanel, ConductorMap) → Cables, SectionStrip, StickyBar → Wall, App, DebugView. Стили при переносе забираются из `Wall.css` и переписываются во вложенный вид. После каждой группы — проверка в браузере.
 
+Сделано. К списку добавились общие части: `MixerStrip` (основа `ChannelStrip`, `BusStrip` и `ReturnTile`), `StepEditor` (правка шагов кликом; `StepGrid` — только сетка), `TileHead`, `PanelHead`, `SmallButton`, `Caption`, `StartRoom`, `PatchError`. Новая стена сверена со старой поэлементно: разметка, размеры и стили совпадают.
+
 ### Этап 5. Патч на TypeScript
 
 - `patch-v001-island.ts` через `definePatch`, с `format: 2` и всеми комментариями;

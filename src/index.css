@@ -4,7 +4,39 @@
 @import 'stylesheets/basics.css';
 @import 'stylesheets/index.css';
 
+/* Детали — раньше компонентов, которые их уточняют */
 @import 'components/Button/Button.css';
+@import 'components/SmallButton/SmallButton.css';
+@import 'components/Tile/Tile.css';
+@import 'components/TileHead/TileHead.css';
+@import 'components/PanelHead/PanelHead.css';
+@import 'components/Bar/Bar.css';
+@import 'components/Meter/Meter.css';
+@import 'components/Fader/Fader.css';
+@import 'components/MuteButton/MuteButton.css';
+@import 'components/Knob/Knob.css';
+@import 'components/MixerStrip/MixerStrip.css';
+@import 'components/StepGrid/StepGrid.css';
 
-@import 'ui/DebugView.css';
-@import 'ui/wall/Wall.css';
+@import 'components/BusStrip/BusStrip.css';
+@import 'components/Cables/Cables.css';
+@import 'components/Caption/Caption.css';
+@import 'components/ChannelStrip/ChannelStrip.css';
+@import 'components/ConductorMap/ConductorMap.css';
+@import 'components/ConductorTile/ConductorTile.css';
+@import 'components/DebugView/DebugView.css';
+@import 'components/DiceTile/DiceTile.css';
+@import 'components/EnergyTile/EnergyTile.css';
+@import 'components/EuclidTile/EuclidTile.css';
+@import 'components/LfoTile/LfoTile.css';
+@import 'components/MasterTile/MasterTile.css';
+@import 'components/PatchError/PatchError.css';
+@import 'components/ReturnTile/ReturnTile.css';
+@import 'components/RollPanel/RollPanel.css';
+@import 'components/SectionStrip/SectionStrip.css';
+@import 'components/SequencerPanel/SequencerPanel.css';
+@import 'components/StartRoom/StartRoom.css';
+@import 'components/StickyBar/StickyBar.css';
+@import 'components/TuringTile/TuringTile.css';
+@import 'components/VoiceTile/VoiceTile.css';
+@import 'components/Wall/Wall.css';

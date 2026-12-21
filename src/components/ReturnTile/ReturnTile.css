@@ -1,0 +1,12 @@
+.ReturnTile {
+  .knobs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  &[data-state='off'] .knobs {
+    opacity: 0.3;
+  }
+}
