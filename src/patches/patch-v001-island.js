@@ -217,8 +217,20 @@ export default {
     bass: {
       name: 'Бас',
       type: 'bass',
-      channel: { bus: 'bass', volume: -7 },
-      params: { cutoff: 220, resonance: 3, envAmount: 1400, envDecay: 0.07, gate: 0.6, sub: 0.55 }
+      channel: { bus: 'bass', volume: -8 },
+      // Глубокий и мягкий: низкий срез без резонанса, слабая огибающая,
+      // больше саба, тише пилы, мягкая атака. Длина ноты прежняя
+      params: {
+        cutoff: 150,
+        resonance: 1,
+        envAmount: 500,
+        envDecay: 0.07,
+        gate: 0.6,
+        sub: 0.85,
+        saw: 0.32,
+        detune: 4,
+        attack: 0.005
+      }
     },
     hats: {
       name: 'Хэты',
@@ -332,7 +344,8 @@ export default {
   // Грувы: дорожка гармонии + паттерны голосов (шаг — шестнадцатая).
   // X акцент · x обычный · o тихий · . пауза
   grooves: {
-    // Грув A: бас стоит на C, в конце 4-тактовой фразы спускается G–F–Eb в тонику
+    // Грув A: бас на C. В «Тропе» реже и проще, в «Джунглях» и «Отливе» —
+    // катящийся, с движением внутри такта и спуском в тонику в конце фразы
     A: {
       harmony: { chords: ['C2'], barsPerChord: 1 },
       patterns: {
@@ -349,9 +362,32 @@ export default {
         },
         pad: { chord: [0, 2, 4], steps: 'x' + '-'.repeat(63), octave: 3, velocity: 0.45 },
         kick: 'X... X... X... X...',
+        // Бас по фазам. pitches — сдвиг от корня в полутонах на каждый шаг:
+        // 12 — октава вверх, 7 — квинта, 3 — Eb, 1 — фригийская Db
         bass: {
-          steps: '.xxx .xxx .xxx .xxx'.repeat(4),
-          notes: { 61: 7, 62: 5, 63: 3 }
+          phases: {
+            // Тропа: две ноты на долю, в конце такта — октава вверх;
+            // в конце фразы бас сходит F–Eb в тонику
+            trail: {
+              steps: '..xx ..xx ..xx ..xx'.repeat(4),
+              pitches: [
+                '. . 0 0   . . 0 0   . . 0 0   . . 0 12',
+                '. . 0 0   . . 0 0   . . 0 0   . . 0 12',
+                '. . 0 0   . . 0 0   . . 0 0   . . 0 12',
+                '. . 0 0   . . 0 0   . . 0 0   . . 5 3'
+              ].join(' ')
+            }
+          },
+          // Джунгли и Отлив: катящийся K-b-b-b, октавы и соседние ноты
+          default: {
+            steps: '.xxx .xxx .xxx .xxx'.repeat(4),
+            pitches: [
+              '. 0 0 12   . 0 0 0   . 0 1 0   . 0 12 0',
+              '. 0 0 12   . 0 0 0   . 0 1 0   . 0 12 0',
+              '. 0 0 12   . 0 0 0   . 0 3 0   . 0 12 0',
+              '. 0 0 12   . 0 0 0   . 0 1 0   . 7 5 3'
+            ].join(' ')
+          }
         },
         'hats.closed': 'oxox oxox oxox oxox',
         'hats.open': '..x. ..x. ..x. ..x.',
@@ -400,7 +436,11 @@ export default {
         },
         pad: { chord: [0, 2, 4], steps: 'x' + '-'.repeat(15), octave: 3, velocity: 0.45 },
         kick: 'X... X... X... X...',
-        bass: '.xxx .xxx .xxx .xxx',
+        // Костёр: катящийся бас по корням аккордов, с октавой и квинтой
+        bass: {
+          steps: '.xxx .xxx .xxx .xxx',
+          pitches: '. 0 0 12   . 0 0 0   . 0 7 0   . 0 12 0'
+        },
         'hats.closed': 'oxox oxox oxox oxox',
         'hats.open': '..x. ..x. ..x. ..x.',
         tick: '...o ...o ...o ...o',

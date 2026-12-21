@@ -68,6 +68,15 @@ function createBass({ channel }) {
       value: 0.55,
       apply: (v, time) => subGain.gain.linearRampToValueAtTime(v, time)
     },
+    // Громкость пил: меньше — меньше середины и жужжания, бас глубже
+    saw: {
+      min: 0,
+      max: 1,
+      value: 0.5,
+      apply: (v, time) => sawGain.gain.linearRampToValueAtTime(v, time)
+    },
+    // Атака ноты, с: чуть длиннее — мягче щелчок в начале
+    attack: { min: 0.001, max: 0.02, curve: 'exp', value: 0.002, apply: (v) => (state.attack = v) },
     detune: {
       min: 0,
       max: 30,
@@ -92,7 +101,7 @@ function createBass({ channel }) {
 
     gated(amp.gain, time, {
       peak: velocity,
-      attack: 0.002,
+      attack: state.attack,
       hold: step * state.gate,
       release: 0.012
     })

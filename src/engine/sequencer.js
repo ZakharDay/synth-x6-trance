@@ -15,7 +15,9 @@ import { createHistory } from './history.js'
 // Виды паттернов:
 //
 // 1. Ударный — строка: X акцент, x обычный, o тихий, . пауза.
-//    { steps, notes: { шаг: полутоны } } — то же с нотой от корня аккорда.
+//    { steps, notes: { шаг: полутоны } } — то же с нотой от корня аккорда;
+//    или { steps, pitches: '. 0 0 12 …' } — сдвиг в полутонах на каждый шаг
+//    отдельной строкой той же длины (. — без сдвига).
 //
 // 2. Мелодический — { tokens, octave, transpose } или
 //    { variants: [tokens, …], select: 'модулятор', octave, transpose }.
@@ -31,6 +33,9 @@ import { createHistory } from './history.js'
 //
 // 4. Арпеджио — { arp: { steps, degrees, octave, octaves, modes, select } }:
 //    ноты аккорда по кругу, режим (up/down/updown/converge) выбирает модулятор.
+//
+// 5. По фазам — { phases: { trail: паттерн, … }, default: паттерн }:
+//    в каждой фазе свой паттерн дорожки, в остальных — default.
 //
 // Пробелы в строках шагов игнорируются. Паттерн зацикливается по своей длине.
 
@@ -52,11 +57,27 @@ function parseDrum(source) {
     }
   }
 
+  const notes = { ...(spec.notes ?? {}) }
+
+  if (spec.pitches) {
+    const pitches = spec.pitches.trim().split(/\s+/)
+
+    if (pitches.length !== steps.length) {
+      throw new Error(`Паттерн: в pitches ${pitches.length} шагов, а в steps ${steps.length}`)
+    }
+
+    pitches.forEach((token, i) => {
+      if (token === '.') return
+      if (!/^-?\d+$/.test(token)) throw new Error(`Паттерн: непонятная высота «${token}»`)
+      notes[i] = Number(token)
+    })
+  }
+
   return {
     kind: 'drum',
     length: steps.length,
     velocities: [...steps].map((char) => VELOCITY[char] ?? 0),
-    notes: spec.notes ?? {}
+    notes
   }
 }
 
@@ -166,6 +187,17 @@ function parseArp(spec) {
 
 function parsePattern(source) {
   if (typeof source === 'string') return parseDrum(source)
+  if (source.phases) {
+    const byPhase = {}
+    Object.entries(source.phases).forEach(([phaseId, pattern]) => {
+      byPhase[phaseId] = parsePattern(pattern)
+    })
+    return {
+      kind: 'byPhase',
+      byPhase,
+      fallback: source.default ? parsePattern(source.default) : null
+    }
+  }
   if (source.arp) return parseArp(source.arp)
   if (source.chord) return parseChord(source)
   if (source.tokens || source.variants) return parseMelodic(source)
@@ -230,6 +262,17 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
 
   checkLanes()
 
+  // Паттерны по фазам должны ссылаться на существующие фазы
+  const phaseIds = new Set(phases.map((phase) => phase.id))
+  Object.values(parsed).forEach((groove) => {
+    groove.lanes.forEach(({ key, pattern }) => {
+      if (pattern.kind !== 'byPhase') return
+      Object.keys(pattern.byPhase).forEach((phaseId) => {
+        if (!phaseIds.has(phaseId)) console.warn(`[patch] ${groove.id}.${key}: нет фазы ${phaseId}`)
+      })
+    })
+  })
+
   let override = null
 
   function checkLanes() {
@@ -256,9 +299,13 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
     return pitchClass + (octave + 1) * 12
   }
 
-  function playLane({ key: laneKey, voice, lane, pattern }, context) {
+  function playLane({ key: laneKey, voice, lane, pattern: source }, context) {
     // Слой молчит, если conductor его сейчас не пускает
     if (conductor && !conductor.isActive(laneKey, voice)) return
+
+    // Паттерн по фазам: берём паттерн текущей фазы
+    const pattern = source.kind === 'byPhase' ? source.byPhase[context.phaseId] ?? source.fallback : source
+    if (!pattern) return
 
     const { index, time, root, stepSeconds, values } = context
     const local = index % pattern.length
@@ -360,6 +407,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
       time,
       root,
       values,
+      phaseId: position.phaseId,
       stepSeconds: clock.barsToSeconds(1 / STEPS_PER_BAR)
     }
 
