@@ -8,40 +8,94 @@ import { createHistory } from './history.js'
 //   • когда идут нарастания (builds) и сбивки в конце фраз (fills).
 //
 // patch.conductor: {
-//   energy: { source: 'breath', gates: { 'hats.closed': { above: 0.3 } } },
+//   silence: -70,     — тишина постоянных голосов вне секции, дБ
+//   energy: { source: 'breath', hysteresis: 0.03, gates: { 'hats.closed': { above: 0.3 } } },
 //   phases: { shore: { layers: [...], levels: { ocean: 0 }, fade: 4 }, … },
-//   builds: [{ bars: [8, 16], riser: 8, roll: { voice: 'snare', bars: 4 },
-//              mute: { beats: 2, layers: ['kick'] } }],
-//   fills:  { every: 16, beats: 1, voice: 'snare', mute: [...], skip: [...] }
+//   roll:   { divisions: [{ from: 0, every: 4 }, …], doubleFrom: 0.875, velocity: [0.25, 0.95] },
+//   builds: [{ bars: [8, 16], riser: 8 | { voice, bars, velocity },
+//              roll: { voice: 'snare', bars: 4 }, mute: { beats: 2, layers: ['kick'] } }],
+//   fills:  { every: 16, beats: 1, start: 0.6, voice: 'snare', mute: [...], skip: [...] }
 // }
+// Всё, кроме phases, необязательно: значения по умолчанию — CONDUCTOR_DEFAULTS.
+// Голос шумового подъёма — riser.voice или единственный голос типа riser.
 //
 // Слой — голос ('acid') или дорожка голоса ('hats.closed').
 // Слой 'hats' в списке включает все дорожки хэтов.
 // Решения по энергии принимаются только в начале такта, чтобы не дребезжать.
 
 const STEPS_PER_BAR = 16
-const SILENT_DB = -70
-const HYSTERESIS = 0.03
 
-// Форма дроби: чем ближе конец (progress 0…1), тем чаще и громче удары —
-// четверти, восьмые, шестнадцатые, в последней восьмой части тридцать вторые
-function rollShape(progress) {
+// Значения по умолчанию: так дирижёр звучал, пока они были в коде
+const CONDUCTOR_DEFAULTS = {
+  // Громкость постоянных голосов вне их секции, дБ
+  silence: -70,
+  // Зазор порога энергии: открытый слой закрывается ниже порога − зазор,
+  // закрытый открывается выше порога + зазор — чтобы не мигал на границе
+  hysteresis: 0.03,
+  // Форма дроби: ход 0…1 от начала к концу. every — шаг ударов в
+  // шестнадцатых с этого места (4 — четверти, 2 — восьмые, 1 — шестнадцатые),
+  // с doubleFrom — тридцать вторые, громкость растёт по velocity
+  roll: {
+    divisions: [
+      { from: 0, every: 4 },
+      { from: 0.5, every: 2 },
+      { from: 0.75, every: 1 }
+    ],
+    doubleFrom: 0.875,
+    velocity: [0.25, 0.95]
+  },
+  // Сбивка начинается уже плотной: с этого места хода дроби
+  fillStart: 0.6,
+  // Громкость шумового подъёма
+  riserVelocity: 0.8
+}
+
+// Правила дирижёра со значениями по умолчанию и найденным голосом подъёма.
+// voiceSpecs — voices патча (нужны типы голосов)
+function normalizeConductor(spec = {}, voiceSpecs = {}) {
+  const riserVoice = Object.entries(voiceSpecs).find(([, voice]) => voice.type === 'riser')?.[0] ?? null
+  const roll = { ...CONDUCTOR_DEFAULTS.roll, ...spec.roll }
+
   return {
-    division: progress < 0.5 ? 4 : progress < 0.75 ? 2 : 1,
-    velocity: 0.25 + 0.7 * progress,
-    doubled: progress >= 0.875
+    ...spec,
+    silence: spec.silence ?? CONDUCTOR_DEFAULTS.silence,
+    hysteresis: spec.energy?.hysteresis ?? CONDUCTOR_DEFAULTS.hysteresis,
+    roll: { ...roll, divisions: [...roll.divisions].sort((a, b) => a.from - b.from) },
+    builds: (spec.builds ?? []).map((build) => {
+      if (build.riser === undefined) return build
+      const riser = typeof build.riser === 'number' ? { bars: build.riser } : build.riser
+      return {
+        ...build,
+        riser: { voice: riser.voice ?? riserVoice, bars: riser.bars, velocity: riser.velocity ?? CONDUCTOR_DEFAULTS.riserVelocity }
+      }
+    }),
+    fills: spec.fills ? { ...spec.fills, start: spec.fills.start ?? CONDUCTOR_DEFAULTS.fillStart } : null
   }
 }
 
-// Сбивка начинается уже плотной: ход 0.6…1
-function fillProgress(inFill, fillSteps) {
-  return 0.6 + 0.4 * (inFill / fillSteps)
+// Форма дроби в точке хода progress 0…1: шаг ударов, громкость, тридцать вторые
+function rollShape(progress, roll = CONDUCTOR_DEFAULTS.roll) {
+  let division = roll.divisions[0]?.every ?? 1
+  roll.divisions.forEach((d) => {
+    if (progress >= d.from) division = d.every
+  })
+  const [low, high] = roll.velocity
+  return {
+    division,
+    velocity: low + (high - low) * progress,
+    doubled: progress >= roll.doubleFrom
+  }
+}
+
+// Ход дроби внутри сбивки: от start до 1
+function fillProgress(inFill, fillSteps, start = CONDUCTOR_DEFAULTS.fillStart) {
+  return start + (1 - start) * (inFill / fillSteps)
 }
 
 // Где и как за цикл играет голос, которым управляет conductor (дробь в
 // нарастаниях, сбивки в конце фраз) — для карты и развёртки на стене.
 // Считает по тем же правилам, что и step(), поэтому картинка совпадает со звуком.
-function describeRolls(spec = {}, structure, voiceId) {
+function describeRolls(spec, structure, voiceId) {
   const events = []
   const builds = spec.builds ?? []
   const fills = spec.fills ?? null
@@ -54,7 +108,7 @@ function describeRolls(spec = {}, structure, voiceId) {
     const steps = []
 
     for (let i = 0; i < length; i++) {
-      const shape = rollShape(i / length)
+      const shape = rollShape(i / length, spec.roll)
       if (i % shape.division === 0) steps.push({ step: i, velocity: shape.velocity, doubled: shape.doubled })
     }
 
@@ -90,7 +144,7 @@ function describeRolls(spec = {}, structure, voiceId) {
       if (buildAt(from) || fills.skip?.includes(phase?.id)) continue
 
       const steps = Array.from({ length }, (_, i) => {
-        const shape = rollShape(fillProgress(i, length))
+        const shape = rollShape(fillProgress(i, length, fills.start), spec.roll)
         return { step: i, velocity: shape.velocity, doubled: shape.doubled }
       })
 
@@ -111,9 +165,9 @@ function describeRolls(spec = {}, structure, voiceId) {
 }
 
 // Порог энергии с гистерезисом: открыт ли слой после этого замера
-function nextGate(open, energy, rule) {
-  if (rule.above !== undefined) return open ? energy > rule.above - HYSTERESIS : energy > rule.above + HYSTERESIS
-  if (rule.below !== undefined) return open ? energy < rule.below + HYSTERESIS : energy < rule.below - HYSTERESIS
+function nextGate(open, energy, rule, hysteresis = CONDUCTOR_DEFAULTS.hysteresis) {
+  if (rule.above !== undefined) return open ? energy > rule.above - hysteresis : energy > rule.above + hysteresis
+  if (rule.below !== undefined) return open ? energy < rule.below + hysteresis : energy < rule.below - hysteresis
   return open
 }
 
@@ -122,7 +176,7 @@ function nextGate(open, energy, rule) {
 // начале такта, с гистерезисом), нарастания, сбивки и глушение.
 // energyAt(bar) — энергия в начале такта; layers — строки карты
 // ([{ key: 'hats.closed', voice: 'hats' }, …]).
-function describeArrangement(spec = {}, structure, energyAt, layers) {
+function describeArrangement(spec, structure, energyAt, layers) {
   const cycleBars = structure.cycleBars
   const phaseRules = spec.phases ?? {}
   const gates = spec.energy?.gates ?? {}
@@ -138,7 +192,7 @@ function describeArrangement(spec = {}, structure, energyAt, layers) {
   for (let bar = 0; bar < cycleBars * 2; bar++) {
     const energy = energyAt(bar % cycleBars)
     Object.entries(gates).forEach(([key, rule]) => {
-      state[key] = nextGate(state[key] ?? false, energy, rule)
+      state[key] = nextGate(state[key] ?? false, energy, rule, spec.hysteresis)
     })
     if (bar >= cycleBars) gateByBar[bar - cycleBars] = { ...state }
   }
@@ -181,8 +235,8 @@ function describeArrangement(spec = {}, structure, energyAt, layers) {
     const events = []
     if (rolls[voice]) rolls[voice].forEach((e) => events.push({ from: e.from, to: e.to, kind: e.kind, title: e.title }))
     builds.forEach((build) => {
-      if (build.riser && voice === 'riser') {
-        events.push({ from: build.bars[0], to: build.bars[0] + build.riser, kind: 'riser', title: `шумовой подъём ${build.riser} тактов` })
+      if (build.riser && voice === build.riser.voice) {
+        events.push({ from: build.bars[0], to: build.bars[0] + build.riser.bars, kind: 'riser', title: `шумовой подъём ${build.riser.bars} тактов` })
       }
     })
 
@@ -192,7 +246,8 @@ function describeArrangement(spec = {}, structure, energyAt, layers) {
   return { rows, gates }
 }
 
-function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, clock }) {
+function createConductor({ spec: rawSpec = {}, structure, voices, voiceSpecs, mixer, clock }) {
+  const spec = normalizeConductor(rawSpec, voiceSpecs)
   const history = createHistory(256)
   const phaseRules = spec.phases ?? {}
   const gates = spec.energy?.gates ?? {}
@@ -218,7 +273,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
   // Открыт ли слой порогом энергии (с гистерезисом)
   function updateGates(energy) {
     Object.entries(gates).forEach(([key, rule]) => {
-      gateState[key] = nextGate(gateState[key] ?? false, energy, rule)
+      gateState[key] = nextGate(gateState[key] ?? false, energy, rule, spec.hysteresis)
     })
   }
 
@@ -247,12 +302,12 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
       const base = voiceSpecs[id].channel?.volume ?? 0
       const offset = rules.levels?.[id] ?? 0
       const audible = !voice.continuous || !enabled || inLayers(rules.layers ?? [], id, id)
-      const target = enabled ? (audible ? base + offset : SILENT_DB) : base
+      const target = enabled ? (audible ? base + offset : spec.silence) : base
       const volume = mixer.channels[id].volume
 
       volume.cancelAndHoldAtTime(time)
       // При первом запуске постоянные голоса проявляются из тишины
-      if (fromSilence && voice.continuous && enabled) volume.setValueAtTime(SILENT_DB, time)
+      if (fromSilence && voice.continuous && enabled) volume.setValueAtTime(spec.silence, time)
       volume.linearRampToValueAtTime(target, time + Math.max(fade, 0.01))
     })
   }
@@ -263,7 +318,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
 
   // Дробь: чем ближе конец, тем чаще удары и громче
   function playRoll(time, voiceId, progress, stepSeconds) {
-    const { division, velocity } = rollShape(progress)
+    const { division, velocity } = rollShape(progress, spec.roll)
     return { division, velocity, voice: voices[voiceId], time, stepSeconds, progress }
   }
 
@@ -274,7 +329,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
     roll.voice.trigger(roll.time, { velocity: roll.velocity })
 
     // Последняя восьмая часть — тридцать вторые
-    if (rollShape(roll.progress).doubled) {
+    if (rollShape(roll.progress, spec.roll).doubled) {
       roll.voice.trigger(roll.time + roll.stepSeconds / 2, { velocity: roll.velocity })
     }
   }
@@ -308,8 +363,9 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
       const local = (cycleBar - from) * STEPS_PER_BAR
       const total = (to - from) * STEPS_PER_BAR
 
-      if (Math.round(local) === 0 && build.riser && voices.riser) {
-        voices.riser.trigger(time, { velocity: 0.8, bars: build.riser })
+      const riser = build.riser && voices[build.riser.voice]
+      if (Math.round(local) === 0 && riser) {
+        riser.trigger(time, { velocity: build.riser.velocity, bars: build.riser.bars })
       }
 
       if (build.roll) {
@@ -340,7 +396,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
       if (inFill >= 0) {
         mode = 'fill'
         ;(fills.mute ?? []).forEach((layer) => mutes.add(layer))
-        triggerRoll(playRoll(time, fills.voice, fillProgress(inFill, fillSteps), stepSeconds), 0)
+        triggerRoll(playRoll(time, fills.voice, fillProgress(inFill, fillSteps, fills.start), stepSeconds), 0)
       }
     }
 
@@ -352,7 +408,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
     })
 
     // Голоса, которые запускает сам conductor (нарастание, дробь)
-    if (build?.riser) active.push('riser')
+    if (build?.riser?.voice) active.push(build.riser.voice)
     if (build?.roll) active.push(build.roll.voice)
     if (mode === 'fill') active.push(fills.voice)
 
@@ -382,4 +438,4 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
   }
 }
 
-export { createConductor, describeRolls, describeArrangement, rollShape }
+export { createConductor, normalizeConductor, describeRolls, describeArrangement, rollShape, CONDUCTOR_DEFAULTS }

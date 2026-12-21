@@ -34,8 +34,9 @@ const ConductorPhase = z.strictObject({
 
 const Build = z.strictObject({
   bars: BarSpan,
-  // Шумовой подъём на столько тактов (голос riser)
-  riser: Bars.optional(),
+  // Шумовой подъём: на столько тактов (голос — единственный голос типа
+  // riser) или { voice, bars, velocity }
+  riser: z.union([Bars, z.strictObject({ voice: Id.optional(), bars: Bars, velocity: Unit.optional() })]).optional(),
   roll: z.strictObject({ voice: Id, bars: Bars }).optional(),
   // В последние доли нарастания эти слои глушатся
   mute: z.strictObject({ beats: z.number().positive(), layers: z.array(LayerKey).min(1) }).optional()
@@ -50,14 +51,33 @@ const Fills = z.strictObject({
   voice: Id,
   mute: z.array(LayerKey).optional(),
   // В этих секциях сбивок нет
-  skip: z.array(Id).optional()
+  skip: z.array(Id).optional(),
+  // С какого места хода дроби начинается сбивка (0…1; по умолчанию 0.6 —
+  // уже плотной)
+  start: Unit.optional()
+})
+
+// Форма дроби: ход 0…1 от начала к концу
+const Roll = z.strictObject({
+  // С какого места хода какой шаг ударов, в шестнадцатых: 4 — четверти,
+  // 2 — восьмые, 1 — шестнадцатые
+  divisions: z.array(z.strictObject({ from: Unit, every: z.number().int().positive() })).min(1).optional(),
+  // С какого места — тридцать вторые
+  doubleFrom: Unit.optional(),
+  // Громкость от начала к концу
+  velocity: z.tuple([Unit, Unit]).optional()
 })
 
 export const Conductor = z.strictObject({
+  // Тишина постоянных голосов вне их секции, дБ (по умолчанию −70)
+  silence: Db.optional(),
+  roll: Roll.optional(),
   energy: z
     .strictObject({
       // Модулятор, который даёт энергию цикла
       source: Id,
+      // Зазор порога, чтобы слой не мигал на границе (по умолчанию 0.03)
+      hysteresis: z.number().min(0).max(0.2).optional(),
       // Слой звучит, только если энергия выше / ниже порога
       gates: z.record(LayerKey, Gate).optional()
     })

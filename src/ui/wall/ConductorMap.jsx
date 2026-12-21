@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 
-import { describeArrangement } from '../../engine/conductor.js'
+import { describeArrangement, normalizeConductor } from '../../engine/conductor.js'
 import { createLfo } from '../../types/modulators/lfo.js'
 
 // Карта дирижёра — аранжировка на весь цикл, только просмотр.
@@ -45,7 +45,7 @@ export default class ConductorMap extends Component {
     this.energyAt = (bar) => (lfo ? lfo.compute(bar, { depth: energySpec.depth ?? 1 }).value : 1)
 
     this.layers = layersOf(engine)
-    this.map = describeArrangement(patch.conductor, structure, this.energyAt, this.layers)
+    this.map = describeArrangement(normalizeConductor(patch.conductor, patch.voices), structure, this.energyAt, this.layers)
     this.cursor = React.createRef()
   }
 

@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 
-import { describeRolls } from '../../engine/conductor.js'
+import { describeRolls, normalizeConductor } from '../../engine/conductor.js'
 
 // Панель голоса, которым управляет дирижёр (малый барабан): у него нет
 // паттерна, есть правило — дробь в нарастаниях и сбивки в конце фраз.
@@ -22,7 +22,7 @@ export default class RollPanel extends Component {
     const { engine, voice } = props
     this.cycleBars = engine.structure.cycleBars
     this.phases = engine.structure.phases
-    this.events = describeRolls(engine.patch.conductor, engine.structure, voice)
+    this.events = describeRolls(normalizeConductor(engine.patch.conductor, engine.patch.voices), engine.structure, voice)
 
     this.state = { pinned: null, shown: this.events.length ? 0 : null }
 

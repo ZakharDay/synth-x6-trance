@@ -7,6 +7,8 @@
 // сдвигаются. В панель сверху идут модуляторы, которые выбирают варианты
 // и аккорды, из панели снизу — триггеры в плитку голоса.
 
+import { normalizeConductor } from '../../engine/conductor.js'
+
 function tileRect([col, row, w, h], { cell: [cw, ch], gap, rowGap = gap }) {
   return {
     x: col * (cw + gap),
@@ -212,7 +214,7 @@ function buildGeometry(engine, open = []) {
   // управляет сам: пороги энергии, нарастания (шум, дробь), сбивки, глушение.
   // Выходы идут по нижнему краю в порядке целей слева направо
   if (tiles['sys:conductor']) {
-    const spec = patch.conductor ?? {}
+    const spec = normalizeConductor(patch.conductor, patch.voices)
     const energy = spec.energy?.source
     if (energy && tiles[`mod:${energy}`]) {
       // Стоят рядом в одном ряду — соединены сбоку короткой перемычкой
@@ -226,7 +228,7 @@ function buildGeometry(engine, open = []) {
       add(layer, rule.above !== undefined ? `звучит при E > ${rule.above}` : `звучит при E < ${rule.below}`)
     })
     ;(spec.builds ?? []).forEach((build) => {
-      if (build.riser) add('riser', 'нарастание')
+      if (build.riser?.voice) add(build.riser.voice, 'шумовой подъём')
       if (build.roll?.voice) add(build.roll.voice, 'дробь в нарастании')
       ;(build.mute?.layers ?? []).forEach((layer) => add(layer, 'глушится перед переходом'))
     })

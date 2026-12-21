@@ -291,7 +291,15 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
     ;(conductor.builds ?? []).forEach((build, i) => {
       const path = `conductor.builds[${i}]`
       if (build.bars[1] <= build.bars[0] || build.bars[1] > cycleBars) error(`${path}.bars`, `нарастание ${build.bars[0]}–${build.bars[1]} вне цикла (${cycleBars} тактов)`)
-      if (build.riser && !voices.has('riser')) error(`${path}.riser`, 'шумовой подъём играет голос «riser», а его в патче нет')
+      if (build.riser !== undefined) {
+        const explicit = typeof build.riser === 'object' ? build.riser.voice : undefined
+        if (explicit) needVoice(`${path}.riser.voice`, explicit)
+        else {
+          const risers = [...voices].filter(([, voice]) => voice.type === 'riser').map(([id]) => id)
+          if (risers.length === 0) error(`${path}.riser`, 'шумовой подъём играет голос типа riser, а такого голоса в патче нет')
+          if (risers.length > 1) error(`${path}.riser`, `голосов типа riser несколько (${risers.join(', ')}) — укажите riser: { voice, bars }`)
+        }
+      }
       if (build.roll) {
         needVoice(`${path}.roll.voice`, build.roll.voice)
         if (build.roll.bars > build.bars[1] - build.bars[0]) error(`${path}.roll.bars`, 'дробь длиннее самого нарастания')
