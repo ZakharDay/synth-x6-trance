@@ -31,8 +31,8 @@ function createKick({ channel }) {
   const hits = createHitLog()
 
   const params = {
-    // Конечная высота тела, Гц (≈ C#2/D2, как в референсе)
-    pitch: { min: 40, max: 100, curve: 'exp', value: 69, apply: (v) => (state.pitch = v) },
+    // Конечная высота тела, Гц (по умолчанию C2 — тоника)
+    pitch: { min: 40, max: 100, curve: 'exp', value: 65.4, apply: (v) => (state.pitch = v) },
     // Во сколько раз выше начинается удар
     punch: { min: 1, max: 5, value: 2.6, apply: (v) => (state.punch = v) },
     // Время спада высоты, с

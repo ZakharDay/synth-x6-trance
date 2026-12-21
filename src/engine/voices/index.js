@@ -9,7 +9,7 @@ import { createBirds } from './birds.js'
 import { createWood } from './wood.js'
 import { createAcid } from './acid.js'
 import { createArp } from './arp.js'
-import { createHook } from './hook.js'
+import { createChant } from './chant.js'
 import { createPad } from './pad.js'
 import { createRiser } from './riser.js'
 import { createZap } from './zap.js'
@@ -36,7 +36,7 @@ const voiceTypes = {
   wood: createWood,
   acid: createAcid,
   arp: createArp,
-  hook: createHook,
+  chant: createChant,
   pad: createPad,
   riser: createRiser,
   zap: createZap,
