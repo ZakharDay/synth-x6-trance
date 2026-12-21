@@ -123,7 +123,8 @@ function describeRolls(spec, structure, voiceId) {
       length,
       steps,
       mute: build.mute ? { layers: build.mute.layers, from: length - muteSteps } : null,
-      title: nextPhase ? `дробь → «${nextPhase.name}»` : "дробь",
+      // Перед какой секцией дробь — подпись собирает стена
+      nextSection: nextPhase?.name ?? null,
       buildFrom: build.bars[0],
       total
     })
@@ -156,7 +157,7 @@ function describeRolls(spec, structure, voiceId) {
         length,
         steps,
         mute: fills.mute?.length ? { layers: fills.mute, from: 0 } : null,
-        title: `${big ? 'длинная сбивка' : 'сбивка'} в конце фразы · ${phase?.name ?? ''}`
+        section: phase?.name ?? ''
       })
     }
   }
@@ -233,10 +234,10 @@ function describeArrangement(spec, structure, energyAt, layers) {
 
     // События, которые дирижёр играет сам
     const events = []
-    if (rolls[voice]) rolls[voice].forEach((e) => events.push({ from: e.from, to: e.to, kind: e.kind, title: e.title }))
+    if (rolls[voice]) rolls[voice].forEach((e) => events.push({ from: e.from, to: e.to, kind: e.kind, big: e.big, section: e.section, nextSection: e.nextSection }))
     builds.forEach((build) => {
       if (build.riser && voice === build.riser.voice) {
-        events.push({ from: build.bars[0], to: build.bars[0] + build.riser.bars, kind: 'riser', title: `шумовой подъём ${build.riser.bars} тактов` })
+        events.push({ from: build.bars[0], to: build.bars[0] + build.riser.bars, kind: 'riser', bars: build.riser.bars })
       }
     })
 

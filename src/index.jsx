@@ -5,12 +5,14 @@ import { createEngine } from './engine/engine.js'
 import { listPatches, resolvePatchFromUrl } from './patches/index.js'
 
 import App from './ui/App.jsx'
+import { setLabels } from './ui/labels.ts'
 
 const root = createRoot(document.getElementById('root'))
 
 try {
   const { patch, seed } = resolvePatchFromUrl()
   const engine = createEngine(patch, { seed })
+  setLabels(patch.ui?.labels)
 
   // Для отладки из консоли при локальной разработке
   if (window.location.hostname === 'localhost') window.engine = engine

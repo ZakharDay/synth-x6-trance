@@ -8,6 +8,7 @@
 // и аккорды, из панели снизу — триггеры в плитку голоса.
 
 import { normalizeConductor } from '../../engine/conductor.js'
+import { t } from '../labels.ts'
 
 function tileRect([col, row, w, h], { cell: [cw, ch], gap, rowGap = gap }) {
   return {
@@ -188,9 +189,9 @@ function buildGeometry(engine, open = []) {
     if (!tiles[voice] || !bus) return
 
     if (tiles[channel]) {
-      wires.push({ id: `audio-${id}`, kind: 'audio', from: voice, to: channel, out: 'audio', in: 'in', source: id, label: `${id} → канал` })
+      wires.push({ id: `audio-${id}`, kind: 'audio', from: voice, to: channel, out: 'audio', in: 'in', source: id, label: t('cables.toChannel', { id }) })
       if (tiles[`bus:${bus}`]) {
-        wires.push({ id: `ch-${id}`, kind: 'audio', from: channel, to: `bus:${bus}`, out: 'out', in: id, source: `ch:${id}`, label: `канал ${id} → ${bus}` })
+        wires.push({ id: `ch-${id}`, kind: 'audio', from: channel, to: `bus:${bus}`, out: 'out', in: id, source: `ch:${id}`, label: t('cables.channelToBus', { id, bus }) })
       }
     } else if (tiles[`bus:${bus}`]) {
       wires.push({ id: `audio-${id}`, kind: 'audio', from: voice, to: `bus:${bus}`, out: 'audio', in: id, source: id, label: `${id} → ${bus}` })
@@ -219,22 +220,22 @@ function buildGeometry(engine, open = []) {
     if (energy && tiles[`mod:${energy}`]) {
       // Стоят рядом в одном ряду — соединены сбоку короткой перемычкой
       const side = tiles[`mod:${energy}`].rect.y === tiles['sys:conductor'].rect.y
-      wires.push({ id: 'cond-in', kind: 'cv', from: `mod:${energy}`, to: 'sys:conductor', out: 'side', in: 'side', source: energy, label: `${energy} → дирижёр (энергия цикла)`, side })
+      wires.push({ id: 'cond-in', kind: 'cv', from: `mod:${energy}`, to: 'sys:conductor', out: 'side', in: 'side', source: energy, label: t('cables.energyIn', { source: energy }), side })
     }
 
     const reasons = {}
     const add = (layer, why) => (reasons[layer.split('.')[0]] ??= new Set()).add(why)
     Object.entries(spec.energy?.gates ?? {}).forEach(([layer, rule]) => {
-      add(layer, rule.above !== undefined ? `звучит при E > ${rule.above}` : `звучит при E < ${rule.below}`)
+      add(layer, rule.above !== undefined ? t('cables.gateAbove', { value: rule.above }) : t('cables.gateBelow', { value: rule.below }))
     })
     ;(spec.builds ?? []).forEach((build) => {
-      if (build.riser?.voice) add(build.riser.voice, 'шумовой подъём')
-      if (build.roll?.voice) add(build.roll.voice, 'дробь в нарастании')
-      ;(build.mute?.layers ?? []).forEach((layer) => add(layer, 'глушится перед переходом'))
+      if (build.riser?.voice) add(build.riser.voice, t('cables.riser'))
+      if (build.roll?.voice) add(build.roll.voice, t('cables.roll'))
+      ;(build.mute?.layers ?? []).forEach((layer) => add(layer, t('cables.buildMute')))
     })
     if (spec.fills) {
-      add(spec.fills.voice, 'сбивка в конце фразы')
-      ;(spec.fills.mute ?? []).forEach((layer) => add(layer, 'глушится на сбивке'))
+      add(spec.fills.voice, t('cables.fill'))
+      ;(spec.fills.mute ?? []).forEach((layer) => add(layer, t('cables.fillMute')))
     }
 
     Object.entries(reasons)
@@ -251,7 +252,7 @@ function buildGeometry(engine, open = []) {
           out: `cond:${id}`,
           in: 'conductor',
           source: `cond:${id}`,
-          label: `дирижёр → ${id}: ${[...why].join(', ')}`
+          label: t('cables.conductorTo', { id, why: [...why].join(', ') })
         })
       })
   }
@@ -271,7 +272,7 @@ function buildGeometry(engine, open = []) {
       out: 'pitch',
       in: 'pitch',
       source: trigger.to,
-      label: `${source} задаёт высоту нот → ${trigger.to}`
+      label: t('cables.pitch', { source, voice: trigger.to })
     })
   })
 
@@ -287,7 +288,7 @@ function buildGeometry(engine, open = []) {
         out: 'cv',
         in: `src:${sourceId}`,
         source: sourceId,
-        label: `${sourceId} → ${spec.id} (источник)`
+        label: t('cables.source', { source: sourceId, target: spec.id })
       })
     })
   })
@@ -311,7 +312,7 @@ function buildGeometry(engine, open = []) {
       out: 'select',
       in: 'select',
       source: modId,
-      label: `${modId} выбирает вариант → ${voiceId}`
+      label: t('cables.select', { source: modId, voice: voiceId })
     })
   })
 
@@ -325,9 +326,9 @@ function buildGeometry(engine, open = []) {
       // дирижёра в панель проложен выше
       inputs.forEach((modId) => {
         if (!tiles[`mod:${modId}`]) return
-        wires.push({ id: `seq-in-${id}-${modId}`, kind: 'select', from: `mod:${modId}`, to: key, out: 'select', in: modId, source: modId, label: `${modId} → секвенсор ${id}` })
+        wires.push({ id: `seq-in-${id}-${modId}`, kind: 'select', from: `mod:${modId}`, to: key, out: 'select', in: modId, source: modId, label: t('cables.toSequencer', { source: modId, voice: id }) })
       })
-      wires.push({ id: `seq-out-${id}`, kind: 'gate', from: key, to: `voice:${id}`, out: 'gate', in: 'seq', source: `voice:${id}`, label: `секвенсор → ${id}` })
+      wires.push({ id: `seq-out-${id}`, kind: 'gate', from: key, to: `voice:${id}`, out: 'gate', in: 'seq', source: `voice:${id}`, label: t('cables.fromSequencer', { voice: id }) })
     })
 
   // Порядок джеков на краю: cv-входы слева, триггер и аудио правее

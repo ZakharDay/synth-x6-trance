@@ -9,6 +9,7 @@ import SequencerTile from './Sequencer.jsx'
 import RollPanel from './RollPanel.jsx'
 import ConductorMap from './ConductorMap.jsx'
 import { voiceTypes } from '../../types/voices/index.js'
+import { t } from '../labels.ts'
 
 // Патч на стене. Компактный блок плиток в центре чёрного экрана,
 // поверх — SVG-кабели по типам сигнала, под ним — полоса фаз.
@@ -428,7 +429,7 @@ export default class Wall extends PureComponent {
     const clock = tiles['sys:clock']
     if (clock) {
       clock.position.textContent = `${structure.bar}.${structure.beat}.${structure.step}`
-      clock.cycle.textContent = `цикл ${structure.cycle + 1} · фраза ${structure.phrase + 1}`
+      clock.cycle.textContent = t('tiles.cycle', { cycle: structure.cycle + 1, phrase: structure.phrase + 1 })
       clock.beats.forEach((beat, i) => beat.classList.toggle('is-on', i === structure.beat - 1))
     }
 
@@ -437,7 +438,7 @@ export default class Wall extends PureComponent {
       formView.phaseName.textContent = structure.phaseName
       formView.value.textContent = form.energy.toFixed(2)
       formView.el.style.setProperty('--v', form.energy.toFixed(3))
-      formView.mode.textContent = form.mode === 'build' ? 'нарастание' : form.mode === 'fill' ? 'сбивка' : ''
+      formView.mode.textContent = form.mode ? t(`modes.${form.mode}`) : ''
       if (step) {
         formView.groove.textContent = step.groove
         formView.chord.textContent = step.chord
@@ -471,7 +472,7 @@ export default class Wall extends PureComponent {
     // Полоса фаз
     this.root.current.style.setProperty('--cycle', structure.cycleProgress.toFixed(4))
     this.views.segments.forEach((segment) => segment.classList.toggle('is-current', Number(segment.dataset.segment) === structure.phaseIndex))
-    const position = `${structure.phaseName} · цикл ${structure.cycle + 1} · ${structure.bar}.${structure.beat}`
+    const position = t('wall.position', { section: structure.phaseName, cycle: structure.cycle + 1, bar: structure.bar, beat: structure.beat })
     this.views.captions.forEach((caption) => {
       if (caption.textContent !== position) caption.textContent = position
     })
@@ -507,10 +508,11 @@ export default class Wall extends PureComponent {
       view.fader.style.bottom = `${(faderPosition(state.volume) * 100).toFixed(1)}%`
       view.value.textContent = state.muted ? '−∞' : state.volume.toFixed(1)
 
-      const text = state.muted ? 'mute' : Number.isFinite(state.level) && state.level > -60 ? 'звучит' : 'тихо'
+      const key = state.muted ? 'off' : Number.isFinite(state.level) && state.level > -60 ? 'on' : 'quiet'
+      const text = t(`states.${key}`)
       if (view.state.textContent !== text) {
         view.state.textContent = text
-        view.el.dataset.state = state.muted ? 'off' : text === 'звучит' ? 'on' : 'silent'
+        view.el.dataset.state = key === 'quiet' ? 'silent' : key
         view.muteButton?.classList.toggle('is-on', state.muted)
       }
     })
@@ -532,7 +534,7 @@ export default class Wall extends PureComponent {
       const silent = form && !form.active.has(id)
       // Ручной mute важнее всего: канал выключен целиком
       const off = state.muted
-      const text = off ? 'mute' : muted ? 'глушит' : silent ? 'молчит' : 'звучит'
+      const text = t(`states.${off ? 'off' : muted ? 'muted' : silent ? 'silent' : 'on'}`)
       if (view.state.textContent !== text) {
         view.state.textContent = text
         view.el.dataset.state = off ? 'off' : muted ? 'muted' : silent ? 'silent' : 'on'
@@ -655,20 +657,17 @@ export default class Wall extends PureComponent {
         )
     }
 
+    const drag = touchable ? t('wall.drag', { path: this.touchPath[key] }) : null
     const title = sequenced
-      ? `клик — секвенсор${touchable ? ` · тяните вверх или вниз: ${this.touchPath[key]}` : ''}`
-      : touchable
-      ? `тяните вверх или вниз: ${this.touchPath[key]}`
-      : playable
-        ? 'коснитесь, чтобы сыграть'
-        : undefined
+      ? t('wall.openSequencer') + (drag ? ` · ${drag}` : '')
+      : drag ?? (playable ? t('wall.play') : undefined)
 
     return (
       <div
         key={key}
         className={classes}
         data-tile={key}
-        data-seq={sequenced ? (key === 'sys:conductor' ? 'карта' : engine.sequencer.sequences.some((s) => s.voice === id) ? 'seq' : 'rule') : undefined}
+        data-seq={sequenced ? t(`marks.${key === 'sys:conductor' ? 'map' : engine.sequencer.sequences.some((s) => s.voice === id) ? 'seq' : 'rule'}`) : undefined}
         title={title}
         style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
         onPointerEnter={() => this.handlePointerEnter(key)}
@@ -717,7 +716,7 @@ export default class Wall extends PureComponent {
               key={phase.id}
               className="Strip__segment"
               data-segment={i}
-              title={`перейти к фазе «${phase.name}»`}
+              title={t('wall.jumpToSection', { name: phase.name })}
               style={{ flexGrow: phase.bars[1] - phase.bars[0] }}
               onClick={() => this.handlePhaseClick(phase)}
             >
@@ -772,7 +771,7 @@ export default class Wall extends PureComponent {
           </div>
 
           <div className="Wall__hint">
-            тяните модуль вверх или вниз · клик по голосу — секвенсор · коснитесь голоса · клик по секции — переход · D — отладка · F — полный экран
+            {t('hint')}
           </div>
         </div>
         </div>

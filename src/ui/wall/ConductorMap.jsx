@@ -2,6 +2,7 @@ import React, { Component } from 'react'
 
 import { describeArrangement, normalizeConductor } from '../../engine/conductor.js'
 import { createLfo } from '../../types/modulators/lfo.js'
+import { t, rollTitle } from '../labels.ts'
 
 // Карта дирижёра — аранжировка на весь цикл, только просмотр.
 // Сверху — секции и кривая энергии с порогами. Ниже — строка на каждый слой:
@@ -12,7 +13,6 @@ import { createLfo } from '../../types/modulators/lfo.js'
 // Курсор — текущая позиция в цикле. Всё считается заранее по правилам патча
 // (describeArrangement в conductor.js), так что карта совпадает со звуком.
 
-const LANE_NAMES = { closed: 'закр.', open: 'откр.' }
 
 // Слои карты: голоса в порядке стены, у хэтов — обе дорожки
 function layersOf(engine) {
@@ -63,7 +63,7 @@ export default class ConductorMap extends Component {
   labelOf({ key, voice }) {
     const lane = key.split('.')[1]
     const name = this.props.engine.patch.voices[voice]?.name ?? voice
-    return lane ? `${name} ${LANE_NAMES[lane] ?? lane}` : name
+    return lane ? `${name} ${t(`lanesShort.${lane}`)}` : name
   }
 
   renderEnergy() {
@@ -101,7 +101,8 @@ export default class ConductorMap extends Component {
             style={{ opacity: run.state === 'on' ? levelOpacity(run.level) : undefined }}
           >
             {tip(
-              `такты ${run.from}–${run.to}: ${run.state === 'on' ? 'звучит' : `закрыт порогом (E > ${row.gate?.above})`}${run.level ? ` · ${run.level} дБ` : ''}`
+              t(run.state === 'on' ? 'map.runOn' : 'map.runGated', { from: run.from, to: run.to, value: row.gate?.above }) +
+                (run.level ? t('map.level', { level: run.level }) : '')
             )}
           </rect>
         ))}
@@ -114,12 +115,12 @@ export default class ConductorMap extends Component {
             width={Math.max(0.35, this.x(event.to - event.from))}
             height="8"
           >
-            {tip(`такты ${+event.from.toFixed(2)}–${event.to}: ${event.title}`)}
+            {tip(t('map.eventSpan', { from: +event.from.toFixed(2), to: event.to, title: rollTitle(event) }))}
           </rect>
         ))}
         {row.mutes.map((mute, i) => (
           <rect key={`m${i}`} className="Map__mute" x={this.x(mute.from)} y="0" width={Math.max(0.35, this.x(mute.to - mute.from))} height="10">
-            {tip(`такты ${+mute.from.toFixed(2)}–${mute.to}: дирижёр глушит`)}
+            {tip(t('map.muteSpan', { from: +mute.from.toFixed(2), to: mute.to }))}
           </rect>
         ))}
       </svg>
@@ -135,15 +136,15 @@ export default class ConductorMap extends Component {
     return (
       <>
         <div className="Seq__head">
-          <span className="Tile__name">Карта дирижёра</span>
-          <span className="Tile__meta">аранжировка цикла {this.cycleBars} bar · только просмотр</span>
+          <span className="Tile__name">{t('map.title')}</span>
+          <span className="Tile__meta">{t('map.meta', { bars: this.cycleBars })}</span>
           <span className="Map__legend">
-            <i className="is-on" /> звучит <i className="is-gated" /> закрыт порогом <i className="is-mute" /> глушит
-            <i className="is-event" /> играет дирижёр
+            <i className="is-on" /> {t('map.on')} <i className="is-gated" /> {t('map.gated')} <i className="is-mute" /> {t('map.muted')}
+            <i className="is-event" /> {t('map.event')}
           </span>
           <div className="Seq__actions">
             {onClose && (
-              <button type="button" className="Seq__action" title="закрыть" onClick={onClose}>
+              <button type="button" className="Seq__action" title={t('sequencer.close')} onClick={onClose}>
                 ×
               </button>
             )}
@@ -152,12 +153,12 @@ export default class ConductorMap extends Component {
 
         <div className="Map">
           <div className="Map__labels">
-            <span className="Map__label Map__label--sections">секции</span>
-            <span className="Map__label Map__label--energy" title={`пороги: ${gates}`}>
-              энергия
+            <span className="Map__label Map__label--sections">{t('map.sections')}</span>
+            <span className="Map__label Map__label--energy" title={t('map.thresholds', { list: gates })}>
+              {t('map.energy')}
             </span>
             {this.map.rows.map((row) => (
-              <span key={row.key} className="Map__label" title={row.gate ? `звучит при E > ${row.gate.above}` : undefined}>
+              <span key={row.key} className="Map__label" title={row.gate ? t('map.playsAbove', { value: row.gate.above }) : undefined}>
                 {this.labelOf(row)}
                 {row.gate && <em> E&gt;{row.gate.above}</em>}
               </span>

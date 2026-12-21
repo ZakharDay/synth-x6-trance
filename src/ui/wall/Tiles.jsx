@@ -3,6 +3,7 @@ import React from 'react'
 import { shapes } from '../../types/modulators/lfo.js'
 import { effectTypes, effectValues, returnParams } from '../../types/effects/index.js'
 import { modulatorTypes } from '../../types/modulators/index.js'
+import { t } from '../labels.ts'
 
 // Статичная разметка плиток. Всё, что движется, обновляет цикл кадров
 // в Wall.jsx через data-атрибуты и CSS-переменные — React здесь не участвует.
@@ -156,7 +157,7 @@ function BreathTile({ spec, gates = {} }) {
       </svg>
       <div className="Breath__gates">
         {thresholds.map(({ layer, value }) => (
-          <span key={layer} title={`дирижёр открывает ${layer} при E > ${value}`}>
+          <span key={layer} title={t('tiles.energyOpens', { layer, value })}>
             {layer} {value}
           </span>
         ))}
@@ -296,27 +297,6 @@ function VoiceTile({ id, spec, params }) {
 
 // Система
 
-function ClockTile({ bpm }) {
-  return (
-    <>
-      <Head name="Часы" meta={`${bpm} bpm`} />
-      <div className="Clock">
-        <div className="Clock__position" data-el="position">
-          1.1.1
-        </div>
-        <div className="Clock__beats">
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="Clock__beat" data-beat={i} />
-          ))}
-        </div>
-      </div>
-      <div className="Tile__foot" data-el="cycle">
-        цикл 1 · фраза 1
-      </div>
-    </>
-  )
-}
-
 // Дирижёр: полоса секций с курсором (клик — переход), текущая секция,
 // грув, аккорд, режим (нарастание, сбивка) и энергия цикла. Кабели от него
 // идут к голосам, которыми он управляет сам
@@ -324,48 +304,23 @@ function ConductorTile({ strip }) {
   return (
     <>
       <div className="Cond__head">
-        <span className="Tile__name">Дирижёр</span>
-        <span className="Tile__meta">conductor · секции, пороги энергии, нарастания, сбивки</span>
+        <span className="Tile__name">{t('tiles.conductor')}</span>
+        <span className="Tile__meta">{t('tiles.conductorMeta')}</span>
         <span className="Cond__position" data-caption-position>
           —
         </span>
       </div>
       {strip}
       <div className="Cond__row">
-        <span>секция</span>
+        <span>{t('tiles.section')}</span>
         <b data-el="phase-name">—</b>
-        <span>грув</span>
+        <span>{t('tiles.groove')}</span>
         <b data-el="groove">—</b>
-        <span>аккорд</span>
+        <span>{t('tiles.chord')}</span>
         <b data-el="chord">—</b>
         <span className="Form__mode" data-el="mode" />
-        <span className="Cond__energy">энергия</span>
+        <span className="Cond__energy">{t('tiles.energy')}</span>
         <b data-el="value">—</b>
-      </div>
-      <Bar />
-    </>
-  )
-}
-
-function FormTile() {
-  return (
-    <>
-      <Head name="Секция" meta="conductor" />
-      <div className="Form">
-        <div className="Form__phase" data-el="phase-name">
-          —
-        </div>
-        <div className="Form__row">
-          <span>грув</span>
-          <b data-el="groove">—</b>
-          <span>аккорд</span>
-          <b data-el="chord">—</b>
-          <span className="Form__mode" data-el="mode" />
-        </div>
-      </div>
-      <div className="Tile__readout">
-        <span>энергия</span>
-        <span data-el="value">—</span>
       </div>
       <Bar />
     </>
@@ -399,12 +354,12 @@ function ChannelTile({ spec, returns = [], onMute }) {
           <div
             className="Chan__mark Chan__mark--author"
             style={{ bottom: `${faderPosition(author) * 100}%` }}
-            title={`громкость в патче ${author} дБ`}
+            title={t('tiles.authorVolume', { volume: author })}
           />
           <div className="Chan__mark Chan__mark--live" data-el="fader" />
         </div>
       </div>
-      <div className="Chan__pan" title="панорама">
+      <div className="Chan__pan" title={t('tiles.pan')}>
         <div className="Chan__panDot" data-el="pan" />
       </div>
       <div className="Chan__sends">
@@ -412,7 +367,7 @@ function ChannelTile({ spec, returns = [], onMute }) {
           <div
             key={name}
             className={`Chan__send ${sends[name] === undefined ? 'is-off' : ''}`}
-            title={sends[name] === undefined ? `${name}: нет отправки` : `${name} ${sends[name]} дБ`}
+            title={sends[name] === undefined ? t('tiles.noSend', { name }) : t('tiles.send', { name, volume: sends[name] })}
             style={{ '--v': sends[name] === undefined ? 0 : faderPosition(sends[name]) }}
           >
             <span>{name[0]}</span>
@@ -423,7 +378,7 @@ function ChannelTile({ spec, returns = [], onMute }) {
       <div className="Chan__state" data-el="state">
         —
       </div>
-      <button type="button" className="Chan__mute" data-el="mute" title="выключить канал (mute)" onClick={onMute}>
+      <button type="button" className="Chan__mute" data-el="mute" title={t('tiles.muteChannel')} onClick={onMute}>
         M
       </button>
     </>
@@ -439,7 +394,7 @@ function BusTile({ id, spec, sidechain, onMute }) {
   return (
     <>
       <div className="Chan__name Chan__name--two">
-        <span>Шина</span>
+        <span>{t('tiles.bus')}</span>
         <span>{id}</span>
       </div>
       <div className="Chan__db" data-el="value">
@@ -453,18 +408,18 @@ function BusTile({ id, spec, sidechain, onMute }) {
           <div
             className="Chan__mark Chan__mark--author"
             style={{ bottom: `${faderPosition(volume) * 100}%` }}
-            title={`громкость шины в патче ${volume} дБ`}
+            title={t('tiles.authorVolume', { volume })}
           />
           <div className="Chan__mark Chan__mark--live" data-el="fader" />
         </div>
       </div>
-      <div className="Chan__note" title={ducked ? `шина приседает от каждого удара ${sidechain.source} на ${Math.round(sidechain.depth * 100)}%` : undefined}>
+      <div className="Chan__note" title={ducked ? t('tiles.sidechain', { source: sidechain.source, depth: Math.round(sidechain.depth * 100) }) : undefined}>
         {ducked ? `sc ← ${sidechain.source} ${Math.round(sidechain.depth * 100)}%` : '\u00a0'}
       </div>
       <div className="Chan__state" data-el="state">
         —
       </div>
-      <button type="button" className="Chan__mute" data-el="mute" title="выключить шину (mute)" onClick={onMute}>
+      <button type="button" className="Chan__mute" data-el="mute" title={t('tiles.muteBus')} onClick={onMute}>
         M
       </button>
     </>
@@ -487,7 +442,7 @@ function ReturnTile({ name, spec, onMute }) {
   return (
     <>
       <div className="Chan__name Chan__name--two">
-        <span>Возврат</span>
+        <span>{t('tiles.return')}</span>
         <span>{name}</span>
       </div>
       <div className="Chan__db" data-el="value">
@@ -501,7 +456,7 @@ function ReturnTile({ name, spec, onMute }) {
           <div
             className="Chan__mark Chan__mark--author"
             style={{ bottom: `${faderPosition(author) * 100}%` }}
-            title={`громкость возврата в патче ${author} дБ`}
+            title={t('tiles.authorVolume', { volume: author })}
           />
           <div className="Chan__mark Chan__mark--live" data-el="fader" />
         </div>
@@ -517,26 +472,9 @@ function ReturnTile({ name, spec, onMute }) {
           </div>
         ))}
       </div>
-      <button type="button" className="Chan__mute" data-el="mute" title="выключить возврат (mute)" onClick={onMute}>
+      <button type="button" className="Chan__mute" data-el="mute" title={t('tiles.muteReturn')} onClick={onMute}>
         M
       </button>
-    </>
-  )
-}
-
-function SendTile({ name, meta, param }) {
-  return (
-    <>
-      <Head name={name} meta={meta} />
-      <div className="Send">
-        <div className="Meter" data-meter={param}>
-          <div className="Meter__fill" />
-        </div>
-      </div>
-      <div className="Tile__readout">
-        <span data-el="extra">—</span>
-      </div>
-      <Bar />
     </>
   )
 }
@@ -548,7 +486,7 @@ function MasterTile({ master = {} }) {
 
   return (
     <>
-      <Head name="Выход" meta="master" />
+      <Head name={t('tiles.master')} meta="master" />
       <div className="Master">
         <div className="Meter Meter--master" data-meter="master">
           <div className="Meter__fill" />
@@ -575,7 +513,7 @@ function MasterTile({ master = {} }) {
         </div>
       </div>
       <div className="Tile__foot">
-        громкость {master.volume ?? 0} dB{chain.map((entry) => ` → ${entry.id ?? effectTypes[entry.type]?.short ?? entry.type}`).join('')}
+        {t('tiles.masterVolume', { volume: master.volume ?? 0 })}{chain.map((entry) => ` → ${entry.id ?? effectTypes[entry.type]?.short ?? entry.type}`).join('')}
       </div>
     </>
   )
@@ -587,10 +525,6 @@ function SystemTile({ id, engine, buses, onMute }) {
   if (returnSpec) return <ReturnTile name={id} spec={returnSpec} onMute={onMute} />
 
   switch (id) {
-    case 'clock':
-      return <ClockTile bpm={engine.patch.meta.bpm} />
-    case 'form':
-      return <FormTile />
     case 'master':
       return <MasterTile master={engine.patch.mix?.master} />
     default:

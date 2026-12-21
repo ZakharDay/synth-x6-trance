@@ -1,6 +1,7 @@
 import { MODULATOR_PARAMS } from './modulators.ts'
 import { VOICE_LANES, VOICE_PARAMS } from './sound.ts'
 import { EFFECT_PARAMS } from './effects.ts'
+import { labelPaths } from '../ui/labels.ts'
 import { patternLength, compactSteps, splitTokens } from './grooves.ts'
 import type { PatchData } from './patch.ts'
 
@@ -386,6 +387,23 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
   voices.forEach((_, id) => {
     if (!layout.voices?.[id]) warn(`layout.voices`, `у голоса «${id}» нет плитки на стене`)
   })
+
+  // --- Подписи интерфейса: ключи — как в src/ui/labels.ts, значения — строки
+  const known = labelPaths()
+  const walk = (node: unknown, prefix: string) => {
+    Object.entries((node ?? {}) as Record<string, unknown>).forEach(([key, value]) => {
+      const path = `${prefix}${key}`
+      if (typeof value === 'string') {
+        if (!known.includes(path)) error(`ui.labels.${path}`, `нет такой подписи.${suggest(path, known)}`)
+      } else if (value && typeof value === 'object') {
+        if (!known.some((k) => k.startsWith(`${path}.`))) error(`ui.labels.${path}`, `нет такой группы подписей.${suggest(path, known.map((k) => k.split('.')[0]!))}`)
+        else walk(value, `${path}.`)
+      } else {
+        error(`ui.labels.${path}`, 'подпись должна быть строкой')
+      }
+    })
+  }
+  walk((patch as { ui?: { labels?: unknown } }).ui?.labels, '')
 
   return { errors, warnings }
 }

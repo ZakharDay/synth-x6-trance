@@ -406,7 +406,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
             groove: groove.id,
             phaseKey,
             phases: phaseList.map((phase) => phase.id),
-            title: phaseList.map((phase) => phase.name).join(' · ') || `грув ${groove.id}`,
+            title: phaseList.map((phase) => phase.name).join(' · ') || groove.id,
             pattern: target,
             inputs: inputsFor(target),
             original: JSON.stringify(target.source)
@@ -426,7 +426,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
           groove: groove.id,
           phaseKey,
           phases: phaseList.map((phase) => phase.id),
-          title: phaseList.map((phase) => phase.name).join(' · ') || `грув ${groove.id}`,
+          title: phaseList.map((phase) => phase.name).join(' · ') || groove.id,
           pattern: target,
           original: JSON.stringify(snapshot(target)),
           modes: target.kind === 'arp' ? target.modes : null
@@ -466,10 +466,11 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
       groove: groove.id,
       phaseKey,
       phases: phaseList.map((phase) => phase.id),
-      title: phaseList.map((phase) => phase.name).join(' · ') || `грув ${groove.id}`,
+      title: phaseList.map((phase) => phase.name).join(' · ') || groove.id,
       pattern,
       transpose: pattern.transpose,
-      variantLabels: pattern.sources.map((_, i) => pattern.labels?.[i] ?? `вариант ${i + 1}`),
+      // Подписи вариантов из патча (labels); без подписи — null, номер ставит стена
+      variantLabels: pattern.sources.map((_, i) => pattern.labels?.[i] ?? null),
       noteName,
       original: JSON.stringify(pattern.sources)
     }
@@ -556,7 +557,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
       if (pattern.kind === 'melodic') {
         const variants = pattern.sources.map((tokens, i) => {
           const bars = tokensText(tokens).map((line) => `      '${line}'`)
-          return `    // ${i + 1}. ${sequence.variantLabels[i]}\n    [\n${bars.join(',\n')}\n    ].join(' ')`
+          return `    // ${i + 1}.${sequence.variantLabels[i] ? ` ${sequence.variantLabels[i]}` : ''}\n    [\n${bars.join(',\n')}\n    ].join(' ')`
         })
         return `${head}\n{\n  variants: [\n${variants.join(',\n')}\n  ]${pattern.cycle ? `,\n  cycle: [${pattern.cycle.join(', ')}]` : ''}${pattern.select ? `,\n  select: '${pattern.select}'` : ''}\n}`
       }

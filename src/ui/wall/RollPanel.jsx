@@ -1,6 +1,7 @@
 import React, { Component } from 'react'
 
 import { describeRolls, normalizeConductor } from '../../engine/conductor.js'
+import { t, rollTitle } from '../labels.ts'
 
 // Панель голоса, которым управляет дирижёр (малый барабан): у него нет
 // паттерна, есть правило — дробь в нарастаниях и сбивки в конце фраз.
@@ -68,7 +69,7 @@ export default class RollPanel extends Component {
   layerName(layer) {
     const [voice, lane] = layer.split('.')
     const name = this.props.engine.patch.voices[voice]?.name ?? voice
-    return lane ? `${name} (${lane === 'open' ? 'откр.' : lane === 'closed' ? 'закр.' : lane})` : name
+    return lane ? `${name} (${t(`lanesShort.${lane}`)})` : name
   }
 
   renderMap() {
@@ -118,21 +119,21 @@ export default class RollPanel extends Component {
     if (!event) return null
 
     const bars = event.length / STEPS_PER_BAR
-    const size = bars >= 1 ? `${bars} bar` : `${event.length}/16`
+    const size = bars >= 1 ? t('wall.bars', { bars }) : `${event.length}/16`
     const hits = new Map(event.steps.map((s) => [s.step, s]))
 
     return (
       <div className="Roll__unroll">
         <div className="Roll__caption">
-          <b>{event.title}</b>
+          <b>{rollTitle(event)}</b>
           <span>
-            такты {+event.from.toFixed(2)}–{event.to} · {size} · {event.steps.length} ударов
+            {t('rule.span', { from: +event.from.toFixed(2), to: event.to, size, hits: event.steps.length })}
           </span>
         </div>
         <div className="Roll__rows">
           <div className="Seq__labels Seq__labels--wide">
-            <span>удар</span>
-            {event.mute && <span>глушит</span>}
+            <span>{t('rule.hit')}</span>
+            {event.mute && <span>{t('rule.mute')}</span>}
           </div>
           <div
             className="Seq__grid"
@@ -145,7 +146,7 @@ export default class RollPanel extends Component {
                   key={`h${i}`}
                   className={`Seq__cell Roll__hit ${i % 4 === 0 ? 'is-beat' : ''} ${i % 16 === 0 && i > 0 ? 'is-bar' : ''} ${hit ? 'is-on' : ''} ${hit?.doubled ? 'is-doubled' : ''}`}
                   style={{ gridRow: 1, gridColumn: i + 1, '--v': hit ? hit.velocity : 0 }}
-                  title={hit ? `громкость ${hit.velocity.toFixed(2)}${hit.doubled ? ' · тридцать вторые' : ''}` : undefined}
+                  title={hit ? t('rule.hitTitle', { velocity: hit.velocity.toFixed(2) }) + (hit.doubled ? t('rule.doubled') : '') : undefined}
                 />
               )
             })}
@@ -153,7 +154,7 @@ export default class RollPanel extends Component {
               <div
                 className="Roll__mute"
                 style={{ gridRow: 2, gridColumn: `${event.mute.from + 1} / ${event.length + 1}` }}
-                title="на это время глушатся слои"
+                title={t('rule.muteTitle')}
               >
                 {event.mute.layers.map((layer) => this.layerName(layer)).join(', ')}
               </div>
@@ -171,11 +172,11 @@ export default class RollPanel extends Component {
     return (
       <>
         <div className="Seq__head">
-          <span className="Tile__name">Правило · {spec?.name}</span>
-          <span className="Tile__meta">дирижёр · дробь в нарастаниях и сбивки в конце фраз · только просмотр</span>
+          <span className="Tile__name">{t('rule.title', { name: spec?.name })}</span>
+          <span className="Tile__meta">{t('rule.meta')}</span>
           <div className="Seq__actions">
             {onClose && (
-              <button type="button" className="Seq__action" title="закрыть" onClick={onClose}>
+              <button type="button" className="Seq__action" title={t('sequencer.close')} onClick={onClose}>
                 ×
               </button>
             )}
@@ -187,7 +188,7 @@ export default class RollPanel extends Component {
             {this.renderUnroll()}
           </>
         ) : (
-          <div className="Tile__meta">правило не задаёт этому голосу ударов</div>
+          <div className="Tile__meta">{t('rule.none')}</div>
         )}
       </>
     )

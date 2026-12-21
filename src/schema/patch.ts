@@ -43,7 +43,14 @@ export const Patch = z.strictObject({
   mix: Mix,
   conductor: Conductor.optional(),
   participation: Participation.optional(),
-  layout: Layout
+  layout: Layout,
+  // Интерфейс: подписи стены поверх значений по умолчанию (src/ui/labels.ts),
+  // частично, по тем же ключам — например, на другом языке
+  ui: z
+    .strictObject({
+      labels: z.record(z.string(), z.unknown()).optional()
+    })
+    .optional()
 })
 
 export type PatchInput = z.input<typeof Patch>

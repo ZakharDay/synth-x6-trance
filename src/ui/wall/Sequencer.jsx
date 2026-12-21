@@ -1,6 +1,7 @@
 import React, { Component } from 'react'
 
 import { voiceTypes } from '../../types/voices/index.js'
+import { t } from '../labels.ts'
 
 // Плитка секвенсора голоса: шаги текущей секвенции, курсор играющего шага,
 // правка кликом и копирование текста секвенций.
@@ -28,13 +29,8 @@ const VELOCITY_ROWS = [
   { label: 'x', velocity: 0.75 },
   { label: 'o', velocity: 0.45 }
 ]
-const LANE_NAMES = { closed: 'закрытые', open: 'открытые' }
-const MODE_NAMES = { up: 'вверх', down: 'вниз', updown: 'вверх-вниз', converge: 'к центру' }
-const TOOLS = [
-  { id: 'note', label: 'нота' },
-  { id: 'accent', label: '^ акцент' },
-  { id: 'slide', label: '~ глайд' }
-]
+// Инструменты правки мелодии; подписи — sequencer.note / accent / slide
+const TOOLS = ['note', 'accent', 'slide']
 const TOKEN = /^(-?\d+[#b]?)([\^~]*)$/
 
 async function copyText(text) {
@@ -126,11 +122,12 @@ export default class SequencerTile extends Component {
     this.views = []
     this.sequences.forEach((sequence) => {
       if (sequence.kind === 'melodic') {
-        sequence.variantLabels.forEach((label, variant) => {
+        sequence.variantLabels.forEach((own, variant) => {
+          const label = own ?? t('sequencer.variant', { n: variant + 1 })
           this.views.push({ key: `${sequence.id}#${variant}`, sequence, variant, label })
         })
       } else {
-        const lane = sequence.lane ? `${LANE_NAMES[sequence.lane] ?? sequence.lane} · ` : ''
+        const lane = sequence.lane ? `${t(`lanes.${sequence.lane}`)} · ` : ''
         this.views.push({ key: sequence.id, sequence, variant: null, label: lane + sequence.title })
       }
     })
@@ -360,7 +357,7 @@ export default class SequencerTile extends Component {
 
   handleCopy = async () => {
     const ok = await copyText(this.props.engine.sequencer.exportSequences())
-    this.setState({ copied: ok ? 'скопировано' : 'не вышло' })
+    this.setState({ copied: ok ? t('sequencer.copied') : t('sequencer.copyFailed') })
     clearTimeout(this.copiedTimer)
     this.copiedTimer = setTimeout(() => this.setState({ copied: false }), 1600)
   }
@@ -408,7 +405,7 @@ export default class SequencerTile extends Component {
       for (let i = 0; i < note.length; i++) cells.set(`${note.row}:${note.start + i}`, { note, head: i === 0 })
     })
 
-    const labels = chord ? ['акк'] : rows.map((row) => sequence.noteName(row) ?? row)
+    const labels = chord ? [t('sequencer.chordRow')] : rows.map((row) => sequence.noteName(row) ?? row)
 
     return this.renderBody(
       labels,
@@ -465,7 +462,7 @@ export default class SequencerTile extends Component {
           {cells}
           {length < this.scale && (
             <div className="Seq__rest" style={{ gridColumn: `${length + 1} / ${this.scale + 1}`, gridRow: `1 / ${labels.length + 1}` }}>
-              <span>конец · {length / 16 >= 1 ? `${length / 16} bar` : `${length}/16`}</span>
+              <span>{t('sequencer.end', { size: length / 16 >= 1 ? t('wall.bars', { bars: length / 16 }) : `${length}/16` })}</span>
             </div>
           )}
           <div className="Seq__playhead" ref={this.playhead} style={{ width: `${100 / this.scale}%` }} />
@@ -488,7 +485,7 @@ export default class SequencerTile extends Component {
             className={`Seq__mode ${current === mode ? 'is-selected' : ''}`}
             onClick={() => this.handleMode(sequence, mode)}
           >
-            {mode ? MODE_NAMES[mode] ?? mode : `авто · ${sequence.pattern.select ?? '—'}`}
+            {mode ? t(`arpModes.${mode}`) : t('arpModes.auto', { select: sequence.pattern.select ?? '—' })}
           </button>
         ))}
       </div>
@@ -498,14 +495,18 @@ export default class SequencerTile extends Component {
   renderMeta(view) {
     const length = this.lengthOf(view)
     const bars = length / 16
-    const size = bars >= 1 ? `${bars} bar` : `${length}/16`
+    const size = bars >= 1 ? t('wall.bars', { bars }) : `${length}/16`
     const { sequence } = view
 
-    if (sequence.kind !== 'melodic') return `${size} · грув ${sequence.groove}`
+    if (sequence.kind !== 'melodic') return t('sequencer.meta', { size, groove: sequence.groove })
 
     const { pattern } = sequence
-    const order = pattern.cycle ? `по порядку ${pattern.cycle.map((i) => i + 1).join('→')}` : pattern.select ? `выбирает ${pattern.select}` : ''
-    return `${size} · ${sequence.title} · ${order}`
+    const order = pattern.cycle
+      ? t('sequencer.inOrder', { order: pattern.cycle.map((i) => i + 1).join('→') })
+      : pattern.select
+        ? t('sequencer.selectedBy', { select: pattern.select })
+        : ''
+    return t('sequencer.melodicMeta', { size, sections: sequence.title, order })
   }
 
   render() {
@@ -516,8 +517,8 @@ export default class SequencerTile extends Component {
     if (!view) {
       return (
         <div className="Tile__head">
-          <span className="Tile__name">Секвенсор · {spec?.name}</span>
-          <span className="Tile__meta">нет секвенций</span>
+          <span className="Tile__name">{t('sequencer.title', { name: spec?.name })}</span>
+          <span className="Tile__meta">{t('sequencer.empty')}</span>
         </div>
       )
     }
@@ -530,7 +531,7 @@ export default class SequencerTile extends Component {
     return (
       <>
         <div className="Seq__head">
-          <span className="Tile__name">Секвенсор · {spec?.name}</span>
+          <span className="Tile__name">{t('sequencer.title', { name: spec?.name })}</span>
           <span className="Tile__meta">{this.renderMeta(view)}</span>
           <div className="Seq__tabs" ref={this.tabs}>
             {this.views.map((v) => (
@@ -547,7 +548,7 @@ export default class SequencerTile extends Component {
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                title={v.key === pinned ? 'закреплено · клик — следить за играющей' : 'закрепить эту вкладку'}
+                title={v.key === pinned ? t('sequencer.pinned') : t('sequencer.pin')}
                 onClick={() => this.handleTab(v.key)}
               >
                 {v.label}
@@ -556,26 +557,26 @@ export default class SequencerTile extends Component {
           </div>
           <div className="Seq__actions">
             {melodic &&
-              TOOLS.map((t) => (
+              TOOLS.map((id) => (
                 <button
                   type="button"
-                  key={t.id}
-                  className={`Seq__tool ${tool === t.id ? 'is-selected' : ''}`}
-                  onClick={() => this.setState({ tool: t.id })}
+                  key={id}
+                  className={`Seq__tool ${tool === id ? 'is-selected' : ''}`}
+                  onClick={() => this.setState({ tool: id })}
                 >
-                  {t.label}
+                  {t(`sequencer.${id}`)}
                 </button>
               ))}
             {edited && (
               <button type="button" className="Seq__action" onClick={() => this.handleReset(sequence)}>
-                вернуть
+                {t('sequencer.reset')}
               </button>
             )}
             <button type="button" className="Seq__action" onClick={this.handleCopy}>
-              {copied || 'копировать'}
+              {copied || t('sequencer.copy')}
             </button>
             {this.props.onClose && (
-              <button type="button" className="Seq__action" title="закрыть секвенсор" onClick={this.props.onClose}>
+              <button type="button" className="Seq__action" title={t('sequencer.close')} onClick={this.props.onClose}>
                 ×
               </button>
             )}
