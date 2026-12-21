@@ -197,6 +197,14 @@ export default class Wall extends PureComponent {
     if (!e.currentTarget.matches(':hover')) this.setFocus(null)
   }
 
+  // Переход к началу фазы в текущем цикле — клик по полосе фаз
+  handlePhaseClick = (phase) => {
+    const { engine } = this.props
+    const frame = engine.currentFrame()
+    const cycle = frame ? frame.structure.cycle : 0
+    engine.seek(cycle * engine.structure.cycleBars + phase.bars[0])
+  }
+
   flash(id, frame, now) {
     if (frame.triggers[id] && frame !== this.lastFrame) this.lastTrigger[id] = frame.time
     const since = now - (this.lastTrigger[id] ?? -Infinity)
@@ -475,7 +483,9 @@ export default class Wall extends PureComponent {
               key={phase.id}
               className="Strip__segment"
               data-segment
+              title={`перейти к фазе «${phase.name}»`}
               style={{ flexGrow: phase.bars[1] - phase.bars[0] }}
+              onClick={() => this.handlePhaseClick(phase)}
             >
               <span>{phase.name}</span>
             </div>
@@ -513,7 +523,7 @@ export default class Wall extends PureComponent {
           {this.renderStrip()}
 
           <div className="Wall__hint">
-            тяните модуль вверх или вниз · коснитесь голоса · D — отладка · F — полный экран
+            тяните модуль вверх или вниз · коснитесь голоса · клик по фазе — переход · D — отладка · F — полный экран
           </div>
         </div>
       </div>
