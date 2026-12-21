@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
 import { Id, ParamPath, unknownType } from './primitives.ts'
-import { modulatorTypes } from '../types/modulators/index.js'
+import { modulatorTypes } from '../types/modulators/index.ts'
 import type { ModulatorDescriptor } from '../types/define.ts'
 
 // Модуляторы: схема каждого типа берётся из его описания
@@ -15,7 +15,20 @@ const Base = {
   label: z.string().optional()
 }
 
-const descriptors = Object.values(modulatorTypes) as ModulatorDescriptor[]
+// Поля типа (period, sources, hz…) TypeScript не знает: схема собирается
+// из описаний на лету
+export type ModulatorSpec = {
+  id: string
+  type: string
+  name?: string
+  label?: string
+  // Нужны сквозным проверкам: у S&H и аудио-LFO
+  sources?: string[]
+  hz?: [number, number]
+  [field: string]: unknown
+}
+
+const descriptors: ModulatorDescriptor[] = Object.values(modulatorTypes)
 
 const variants = descriptors.map((descriptor) =>
   z.strictObject({ ...Base, type: z.literal(descriptor.type), ...descriptor.fields })
@@ -23,9 +36,9 @@ const variants = descriptors.map((descriptor) =>
 
 export const MODULATOR_TYPES = descriptors.map((descriptor) => descriptor.type)
 
-export const Modulator = z.discriminatedUnion('type', variants as unknown as [z.ZodObject, ...z.ZodObject[]], {
+export const Modulator: z.ZodType<ModulatorSpec, ModulatorSpec> = z.discriminatedUnion('type', variants as unknown as [z.ZodObject, ...z.ZodObject[]], {
   error: unknownType('модулятора', MODULATOR_TYPES)
-})
+}) as unknown as z.ZodType<ModulatorSpec, ModulatorSpec>
 
 // Модулируемые параметры каждого типа (0…1) — на них можно подать связь
 export const MODULATOR_PARAMS: Record<string, string[]> = Object.fromEntries(
@@ -40,3 +53,5 @@ export const Route = z.strictObject({
   amount: z.number().min(-1).max(1),
   mode: z.enum(['bi', 'uni']).optional()
 })
+
+export type RouteSpec = z.output<typeof Route>

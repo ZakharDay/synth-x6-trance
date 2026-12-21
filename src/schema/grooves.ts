@@ -3,7 +3,7 @@ import * as z from 'zod'
 import { Id, NoteName } from './primitives.ts'
 
 // Грувы: дорожка гармонии + паттерны голосов. Шаг — шестнадцатая.
-// Подробно о записи паттернов — комментарий в начале src/engine/sequencer.js.
+// Подробно о записи паттернов — комментарий в начале src/engine/sequencer.ts.
 
 const steps = (text: string) => text.replace(/\s+/g, '')
 const tokens = (text: string) => text.trim().split(/\s+/)
@@ -111,3 +111,12 @@ export function patternLength(pattern: unknown): number | null {
 }
 
 export { steps as compactSteps, tokens as splitTokens }
+
+export type DrumSpec = z.output<typeof DrumObject>
+export type MelodicSpec = z.output<typeof Melodic>
+export type ChordSpec = z.output<typeof Chord>
+export type ArpSpec = z.output<typeof Arp>['arp']
+export type ArpMode = NonNullable<ArpSpec['modes']>[number]
+export type PatternSpec = z.output<typeof Pattern>
+export type HarmonySpec = z.output<typeof Harmony>
+export type GrooveSpec = z.output<typeof Groove>

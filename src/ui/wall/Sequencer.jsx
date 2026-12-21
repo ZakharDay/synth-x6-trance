@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 
-import { voiceTypes } from '../../types/voices/index.js'
+import { voiceTypes } from '../../types/voices/index.ts'
 import { t } from '../labels.ts'
 
 // Плитка секвенсора голоса: шаги текущей секвенции, курсор играющего шага,

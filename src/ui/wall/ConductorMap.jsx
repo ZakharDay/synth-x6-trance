@@ -1,7 +1,7 @@
 import React, { Component } from 'react'
 
-import { describeArrangement, normalizeConductor } from '../../engine/conductor.js'
-import { createLfo } from '../../types/modulators/lfo.js'
+import { describeArrangement, normalizeConductor } from '../../engine/conductor.ts'
+import { createLfo } from '../../types/modulators/lfo.ts'
 import { t, rollTitle } from '../labels.ts'
 
 // Карта дирижёра — аранжировка на весь цикл, только просмотр.

@@ -2,13 +2,13 @@ import React, { PureComponent } from 'react'
 
 import { buildGeometry } from './geometry.js'
 import { ModTile, VoiceTile, SystemTile, ChannelTile, BusTile, ConductorTile, faderPosition, returnKnobs } from './Tiles.jsx'
-import { normalize } from '../../engine/params.js'
-import { euclidHit } from '../../types/modulators/euclid.js'
-import { quantize, midiToNote } from '../../engine/music.js'
+import { normalize } from '../../engine/params.ts'
+import { euclidHit } from '../../types/modulators/euclid.ts'
+import { quantize, midiToNote } from '../../engine/music.ts'
 import SequencerTile from './Sequencer.jsx'
 import RollPanel from './RollPanel.jsx'
 import ConductorMap from './ConductorMap.jsx'
-import { voiceTypes } from '../../types/voices/index.js'
+import { voiceTypes } from '../../types/voices/index.ts'
 import { t } from '../labels.ts'
 
 // Патч на стене. Компактный блок плиток в центре чёрного экрана,

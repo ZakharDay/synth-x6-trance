@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 
-import { describeRolls, normalizeConductor } from '../../engine/conductor.js'
+import { describeRolls, normalizeConductor } from '../../engine/conductor.ts'
 import { t, rollTitle } from '../labels.ts'
 
 // Панель голоса, которым управляет дирижёр (малый барабан): у него нет

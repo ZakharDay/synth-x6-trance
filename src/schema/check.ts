@@ -11,17 +11,6 @@ import type { PatchData } from './patch.ts'
 
 export type Issue = { path: string; message: string }
 
-// Модуляторы и голоса в схеме собираются из описаний типов на лету, поэтому
-// TypeScript не знает их точную форму — описываем то, что нужно проверкам
-type ModulatorSpec = { id: string; type: string; sources?: string[]; hz?: [number, number] }
-type VoiceSpec = {
-  name: string
-  type: string
-  channel: { bus: string; sends?: Record<string, number> }
-  params?: Record<string, number>
-  ui?: { knobs?: string[] }
-}
-
 // Ближайшее похожее имя — для подсказки при опечатке
 function distance(a: string, b: string): number {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i)
@@ -61,12 +50,12 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
   const error = (path: string, message: string) => errors.push({ path, message })
   const warn = (path: string, message: string) => warnings.push({ path, message })
 
-  const modulatorList = patch.modulators as unknown as ModulatorSpec[]
+  const modulatorList = patch.modulators
   const modulators = new Map(modulatorList.map((m) => [m.id, m]))
-  const voices = new Map(Object.entries(patch.voices as unknown as Record<string, VoiceSpec>))
+  const voices = new Map(Object.entries(patch.voices))
   const phases = new Map(patch.structure.phases.map((p) => [p.id, p]))
   const buses = new Set(Object.keys(patch.mix.buses))
-  const returnSpecs = (patch.mix.returns ?? {}) as Record<string, { chain: { type: string; id?: string }[]; knobs?: string[] }>
+  const returnSpecs = patch.mix.returns ?? {}
   const sends = new Set(Object.keys(returnSpecs))
 
   // Параметры возврата снаружи цепочки: level + параметры звеньев

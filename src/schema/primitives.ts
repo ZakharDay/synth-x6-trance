@@ -20,9 +20,11 @@ export const NoteName = z.string().regex(/^[A-G]#?-?\d$/, 'нота с окта�
 
 // Название ноты без октавы (тоника патча)
 export const PitchClass = z.enum(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'])
+export type PitchClass = z.output<typeof PitchClass>
 
-// Лады, которые знает движок (src/engine/music.js)
+// Лады, которые знает движок (src/engine/music.ts)
 export const ScaleName = z.enum(['minor', 'phrygianDominant', 'islandMinor'])
+export type ScaleName = z.output<typeof ScaleName>
 
 // Время в тактах: 1 — такт, 1/4 — доля, 1/16 — шестнадцатая
 export const Bars = z.number().positive()

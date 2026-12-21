@@ -7,7 +7,7 @@
 // сдвигаются. В панель сверху идут модуляторы, которые выбирают варианты
 // и аккорды, из панели снизу — триггеры в плитку голоса.
 
-import { normalizeConductor } from '../../engine/conductor.js'
+import { normalizeConductor } from '../../engine/conductor.ts'
 import { t } from '../labels.ts'
 
 function tileRect([col, row, w, h], { cell: [cw, ch], gap, rowGap = gap }) {

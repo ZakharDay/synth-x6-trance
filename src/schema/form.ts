@@ -102,3 +102,9 @@ export const Participation = z.strictObject({
     )
     .optional()
 })
+
+export type PhaseSpec = z.output<typeof Phase>
+export type StructureSpec = z.output<typeof Structure>
+export type ConductorSpec = z.output<typeof Conductor>
+export type GateRule = z.output<typeof Gate>
+export type ParticipationSpec = z.output<typeof Participation>

@@ -1,8 +1,8 @@
 import React from 'react'
 
-import { shapes } from '../../types/modulators/lfo.js'
-import { effectTypes, effectValues, returnParams } from '../../types/effects/index.js'
-import { modulatorTypes } from '../../types/modulators/index.js'
+import { shapes } from '../../types/modulators/lfo.ts'
+import { effectTypes, effectValues, returnParams } from '../../types/effects/index.ts'
+import { modulatorTypes } from '../../types/modulators/index.ts'
 import { t } from '../labels.ts'
 
 // Статичная разметка плиток. Всё, что движется, обновляет цикл кадров

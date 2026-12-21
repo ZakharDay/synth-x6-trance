@@ -1,7 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { createEngine } from './engine/engine.js'
+import { createEngine } from './engine/engine.ts'
 import { listPatches, resolvePatchFromUrl } from './patches/index.js'
 
 import App from './ui/App.jsx'

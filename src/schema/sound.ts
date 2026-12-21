@@ -2,14 +2,14 @@ import * as z from 'zod'
 
 import { Id, NoteName, Db, Pan, Unit, unknownType } from './primitives.ts'
 import { Effect } from './effects.ts'
-import { voiceTypes } from '../types/voices/index.js'
+import { voiceTypes } from '../types/voices/index.ts'
 import type { VoiceDescriptor, ParamSpec } from '../types/define.ts'
 
 // Звук: голоса, триггеры, микшер.
 
 // Типы голосов — из библиотеки (src/types/voices): у каждого свои параметры
 // с диапазонами и свойства (дорожки, постоянный звук)
-const descriptors = Object.values(voiceTypes) as VoiceDescriptor[]
+const descriptors: VoiceDescriptor[] = Object.values(voiceTypes)
 
 export const VOICE_TYPES = descriptors.map((descriptor) => descriptor.type)
 
@@ -31,6 +31,16 @@ export const Channel = z.strictObject({
   // Уровни отправки в эффекты, дБ: { delay: -12, reverb: -10 }
   sends: z.record(Id, Db).optional()
 })
+
+// Голос в патче. Имена параметров зависят от типа, поэтому здесь — запись
+export type VoiceSpec = {
+  name: string
+  type: string
+  channel: z.output<typeof Channel>
+  params?: Record<string, number>
+  manual?: boolean | Record<string, number>
+  ui?: { knobs?: string[]; rows?: number[] }
+}
 
 // Голос: схема параметров — из описания типа. Значения проверяются по
 // диапазонам; лишние имена не отбрасываются, а ловятся сквозной проверкой
@@ -61,9 +71,9 @@ const voiceVariants = descriptors.map((descriptor) =>
   })
 )
 
-export const Voice = z.discriminatedUnion('type', voiceVariants as unknown as [z.ZodObject, ...z.ZodObject[]], {
+export const Voice: z.ZodType<VoiceSpec, VoiceSpec> = z.discriminatedUnion('type', voiceVariants as unknown as [z.ZodObject, ...z.ZodObject[]], {
   error: unknownType('голоса', VOICE_TYPES)
-})
+}) as unknown as z.ZodType<VoiceSpec, VoiceSpec>
 
 // Триггер: событие модулятора запускает голос.
 // note — значение source, квантованное в лад патча в диапазоне [low, high]
@@ -116,3 +126,6 @@ export const Engine = z.strictObject({
   controlRate: z.string().optional()
 })
 
+
+export type ChannelSpec = z.output<typeof Channel>
+export type MixSpec = z.output<typeof Mix>
