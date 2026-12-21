@@ -5,7 +5,9 @@ import React, { Component } from 'react'
 //
 // Бас: вкладки — секвенции по фазам; строки — сдвиг ноты от корня аккорда
 // в полутонах. Клик ставит ноту этой высоты, повторный клик убирает её.
-// Арпеджио: строки — сильная (X) и обычная (x) нота, ниже — режим.
+// Ударные и арпеджио: строки — сила удара: X сильный, x обычный, o тихий;
+// у арпеджио ниже — режим. Хэты: вкладки по дорожкам (закрытые, открытые).
+// Пэд: одна строка аккорда — клик ставит аккорд, протяжка держит его.
 // Лид и acid: вкладки — варианты мелодии; строки — ступени (у лида —
 // имена нот). Клик по пустой клетке ставит ноту, протяжка вправо задаёт
 // длину, клик по началу ноты убирает её, клик по хвосту укорачивает.
@@ -17,10 +19,12 @@ import React, { Component } from 'react'
 // редактируемых секвенций в записи патча — его можно перенести в патч.
 
 const BASS_ROWS = [12, 10, 7, 5, 3, 1, 0]
-const ARP_ROWS = [
+const VELOCITY_ROWS = [
   { label: 'X', velocity: 1 },
-  { label: 'x', velocity: 0.75 }
+  { label: 'x', velocity: 0.75 },
+  { label: 'o', velocity: 0.45 }
 ]
+const LANE_NAMES = { closed: 'закрытые', open: 'открытые' }
 const MODE_NAMES = { up: 'вверх', down: 'вниз', updown: 'вверх-вниз', converge: 'к центру' }
 const TOOLS = [
   { id: 'note', label: 'нота' },
@@ -118,7 +122,8 @@ export default class SequencerTile extends Component {
           this.views.push({ key: `${sequence.id}#${variant}`, sequence, variant, label })
         })
       } else {
-        this.views.push({ key: sequence.id, sequence, variant: null, label: sequence.title })
+        const lane = sequence.lane ? `${LANE_NAMES[sequence.lane] ?? sequence.lane} · ` : ''
+        this.views.push({ key: sequence.id, sequence, variant: null, label: lane + sequence.title })
       }
     })
 
@@ -252,7 +257,7 @@ export default class SequencerTile extends Component {
     const { pattern } = sequence
     const velocity = pattern.velocities[index]
 
-    if (pattern.kind === 'arp') {
+    if (!sequence.pitched) {
       engine.sequencer.setStep(sequence.id, index, { velocity: velocity === row.velocity ? 0 : row.velocity })
     } else {
       const note = pattern.notes[index] ?? 0
@@ -266,8 +271,7 @@ export default class SequencerTile extends Component {
   // Мелодия: нажатие на клетку
   handleMelodicDown = (e, view, index, row) => {
     e.preventDefault()
-    const { sequence, variant } = view
-    const tokens = [...sequence.pattern.sources[variant]]
+    const tokens = [...this.tokensOf(view)]
     const start = noteStartAt(tokens, index)
     const ownNote = start >= 0 && TOKEN.exec(tokens[start])[1] === row
 
@@ -319,8 +323,20 @@ export default class SequencerTile extends Component {
     }
   }
 
+  // Токены вкладки для правки: мелодия как есть, аккорд — x как нота «0»
+  tokensOf(view) {
+    const { sequence, variant } = view
+    if (sequence.kind === 'chord') return sequence.pattern.source.map((char) => (char === 'x' ? '0' : char))
+    return sequence.pattern.sources[variant]
+  }
+
   commit(view, tokens) {
-    this.props.engine.sequencer.setVariantTokens(view.sequence.id, view.variant, tokens)
+    const { sequencer } = this.props.engine
+    if (view.sequence.kind === 'chord') {
+      sequencer.setChordSteps(view.sequence.id, tokens.map((token) => (/^\d/.test(token) ? 'x' : token)))
+    } else {
+      sequencer.setVariantTokens(view.sequence.id, view.variant, tokens)
+    }
     this.refresh()
   }
 
@@ -343,9 +359,9 @@ export default class SequencerTile extends Component {
 
   renderStepGrid(sequence) {
     const { pattern } = sequence
-    const isArp = pattern.kind === 'arp'
+    const isArp = !sequence.pitched
     const extra = isArp ? [] : Object.values(pattern.notes).filter((n) => !BASS_ROWS.includes(n))
-    const rows = isArp ? ARP_ROWS : [...new Set([...BASS_ROWS, ...extra])].sort((a, b) => b - a)
+    const rows = isArp ? VELOCITY_ROWS : [...new Set([...BASS_ROWS, ...extra])].sort((a, b) => b - a)
     const length = pattern.length
 
     return this.renderBody(
@@ -370,9 +386,10 @@ export default class SequencerTile extends Component {
   }
 
   renderMelodicGrid(view) {
-    const { sequence, variant } = view
-    const tokens = sequence.pattern.sources[variant]
-    const rows = this.rows[sequence.id]
+    const { sequence } = view
+    const chord = sequence.kind === 'chord'
+    const tokens = this.tokensOf(view)
+    const rows = chord ? ['0'] : this.rows[sequence.id]
     const length = tokens.length
     const notes = readNotes(tokens)
 
@@ -382,7 +399,7 @@ export default class SequencerTile extends Component {
       for (let i = 0; i < note.length; i++) cells.set(`${note.row}:${note.start + i}`, { note, head: i === 0 })
     })
 
-    const labels = rows.map((row) => sequence.noteName(row) ?? row)
+    const labels = chord ? ['акк'] : rows.map((row) => sequence.noteName(row) ?? row)
 
     return this.renderBody(
       labels,
@@ -498,6 +515,7 @@ export default class SequencerTile extends Component {
 
     const { sequence } = view
     const melodic = sequence.kind === 'melodic'
+    const rolled = melodic || sequence.kind === 'chord'
     const edited = engine.sequencer.isEdited(sequence.id)
 
     return (
@@ -547,9 +565,14 @@ export default class SequencerTile extends Component {
             <button type="button" className="Seq__action" onClick={this.handleCopy}>
               {copied || 'копировать'}
             </button>
+            {this.props.onClose && (
+              <button type="button" className="Seq__action" title="закрыть секвенсор" onClick={this.props.onClose}>
+                ×
+              </button>
+            )}
           </div>
         </div>
-        {melodic ? this.renderMelodicGrid(view) : this.renderStepGrid(sequence)}
+        {rolled ? this.renderMelodicGrid(view) : this.renderStepGrid(sequence)}
         {sequence.pattern.kind === 'arp' && this.renderModes(sequence)}
       </>
     )

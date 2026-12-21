@@ -1,6 +1,11 @@
 // Геометрия стены: плитки на сетке, джеки (входы сверху, выходы снизу)
 // и кабели между ними. Всё в «дизайнерских» пикселях патча; на экран стена
 // масштабируется целиком, поэтому координаты не зависят от размера окна.
+//
+// Секвенсор голоса раскрывается панелью на всю ширину стены над рядом
+// своей плитки (open — список открытых голосов); этот ряд и ряды ниже
+// сдвигаются. В панель сверху идут модуляторы, которые выбирают варианты
+// и аккорды, из панели снизу — триггеры в плитку голоса.
 
 function tileRect([col, row, w, h], { cell: [cw, ch], gap, rowGap = gap }) {
   return {
@@ -33,16 +38,57 @@ function spread(rect, count, from, to) {
   return Array.from({ length: count }, (_, i) => rect.x + rect.w * (from + ((to - from) * i) / (count - 1)))
 }
 
-function buildGeometry(engine) {
+function buildGeometry(engine, open = []) {
   const { patch } = engine
   const layout = patch.layout
+  const { cell: [cw, ch], gap } = layout
+  const rowGap = layout.rowGap ?? gap
+  const panelHeight = layout.sequencerHeight ?? ch
+  const width = layout.cols * cw + (layout.cols - 1) * gap
   const modIds = new Set(patch.modulators.map((m) => m.id))
   const busIds = Object.keys(patch.mix?.buses ?? {})
 
   const tiles = {}
 
-  function addTile(key, kind, id, cell, spec) {
-    tiles[key] = { key, kind, id, spec, rect: tileRect(cell, layout), inputs: [], outputs: [] }
+  // Неполный ряд центрируется по ширине сетки: сдвиг в колонках для
+  // каждого ряда; высокая плитка считается в ряду, где она начинается
+  const rowShift = {}
+  const extents = {}
+  ;['modulators', 'voices', 'buses', 'system'].forEach((group) => {
+    Object.values(layout[group] ?? {}).forEach(([col, row, w]) => {
+      const extent = (extents[row] ??= { from: Infinity, to: -Infinity })
+      extent.from = Math.min(extent.from, col)
+      extent.to = Math.max(extent.to, col + w)
+    })
+  })
+  Object.entries(extents).forEach(([row, { from, to }]) => {
+    rowShift[row] = (layout.cols - (to - from)) / 2 - from
+  })
+
+  // Открытые секвенсоры по рядам их плиток, слева направо
+  const panelsByRow = {}
+  ;(layout.sequencers ?? [])
+    .filter((id) => open.includes(id) && layout.voices?.[id])
+    .sort((a, b) => layout.voices[a][0] - layout.voices[b][0])
+    .forEach((id) => (panelsByRow[layout.voices[id][1]] ??= []).push(id))
+
+  // Сдвиг вниз: panelTop — где начинаются панели ряда (сумма панелей выше),
+  // rowOffset — сдвиг плиток ряда (панели выше и панели самого ряда)
+  const panelTop = []
+  const rowOffset = []
+  let offset = 0
+  for (let row = 0; row < layout.rows; row++) {
+    panelTop[row] = offset
+    offset += (panelsByRow[row]?.length ?? 0) * (panelHeight + rowGap)
+    rowOffset[row] = offset
+  }
+  const extraHeight = offset
+
+  function addTile(key, kind, id, [col, row, w, h], spec) {
+    const cell = [col + (rowShift[row] ?? 0), row, w, h]
+    const rect = tileRect(cell, layout)
+    rect.y += rowOffset[row] ?? 0
+    tiles[key] = { key, kind, id, spec, rect, inputs: [], outputs: [] }
   }
 
   Object.entries(layout.modulators ?? {}).forEach(([id, cell]) => {
@@ -51,12 +97,51 @@ function buildGeometry(engine) {
   Object.entries(layout.voices ?? {}).forEach(([id, cell]) => {
     addTile(`voice:${id}`, 'voice', id, cell, patch.voices[id])
   })
-  Object.entries(layout.sequencers ?? {}).forEach(([id, cell]) => {
-    addTile(`seq:${id}`, 'seq', id, cell, patch.voices[id])
+  // Панели секвенсоров: над рядом плитки, на всю ширину стены
+  Object.entries(panelsByRow).forEach(([row, ids]) => {
+    const top = row * (ch + rowGap) + panelTop[row]
+    ids.forEach((id, i) => {
+      tiles[`seq:${id}`] = {
+        key: `seq:${id}`,
+        kind: 'seq',
+        id,
+        spec: patch.voices[id],
+        rect: { x: 0, y: top + i * (panelHeight + rowGap), w: width, h: panelHeight },
+        inputs: [],
+        outputs: []
+      }
+    })
+  })
+  Object.entries(layout.buses ?? {}).forEach(([id, cell]) => {
+    addTile(`bus:${id}`, 'bus', id, cell, patch.mix?.buses?.[id] ?? null)
   })
   Object.entries(layout.system ?? {}).forEach(([id, cell]) => {
     addTile(`sys:${id}`, 'system', id, cell, null)
   })
+
+  // Ряд каналов: узкие полосы на всю ширину, голоса сгруппированы по шинам
+  if (layout.channels) {
+    const row = layout.channels.row
+    const order = busIds.flatMap((bus) =>
+      Object.entries(patch.voices)
+        .filter(([, spec]) => spec.channel?.bus === bus)
+        .map(([id]) => id)
+    )
+    const stripWidth = (width - (order.length - 1) * gap) / order.length
+    const y = row * (ch + rowGap) + (rowOffset[row] ?? 0)
+
+    order.forEach((id, i) => {
+      tiles[`ch:${id}`] = {
+        key: `ch:${id}`,
+        kind: 'channel',
+        id,
+        spec: patch.voices[id],
+        rect: { x: i * (stripWidth + gap), y, w: stripWidth, h: ch },
+        inputs: [],
+        outputs: []
+      }
+    })
+  }
 
   // Плитка, куда приходит связь 'модуль.параметр'
   function targetTile(path) {
@@ -83,17 +168,27 @@ function buildGeometry(engine) {
     wires.push({ id: `gate-${i}`, kind: 'gate', from, to, out: 'gate', in: 'trig', source: trigger.from, label: `${trigger.from} → ${trigger.to}` })
   })
 
+  // Аудио: голос → канал → шина → выход
   Object.entries(patch.voices).forEach(([id, spec]) => {
-    const from = `voice:${id}`
-    if (!tiles[from] || !tiles['sys:buses']) return
+    const voice = `voice:${id}`
+    const channel = `ch:${id}`
     const bus = spec.channel?.bus
-    if (!bus) return
-    wires.push({ id: `audio-${id}`, kind: 'audio', from, to: 'sys:buses', out: 'audio', in: bus, source: id, label: `${id} → ${bus}` })
+    if (!tiles[voice] || !bus) return
+
+    if (tiles[channel]) {
+      wires.push({ id: `audio-${id}`, kind: 'audio', from: voice, to: channel, out: 'audio', in: 'in', source: id, label: `${id} → канал` })
+      if (tiles[`bus:${bus}`]) {
+        wires.push({ id: `ch-${id}`, kind: 'audio', from: channel, to: `bus:${bus}`, out: 'out', in: id, source: `ch:${id}`, label: `канал ${id} → ${bus}` })
+      }
+    } else if (tiles[`bus:${bus}`]) {
+      wires.push({ id: `audio-${id}`, kind: 'audio', from: voice, to: `bus:${bus}`, out: 'audio', in: id, source: id, label: `${id} → ${bus}` })
+    }
   })
 
-  if (tiles['sys:buses'] && tiles['sys:master']) {
+  if (tiles['sys:master']) {
     busIds.forEach((bus) => {
-      wires.push({ id: `bus-${bus}`, kind: 'audio', from: 'sys:buses', to: 'sys:master', out: bus, in: bus, source: `bus:${bus}`, label: `${bus} → master` })
+      if (!tiles[`bus:${bus}`]) return
+      wires.push({ id: `bus-${bus}`, kind: 'audio', from: `bus:${bus}`, to: 'sys:master', out: 'out', in: bus, source: `bus:${bus}`, label: `${bus} → master` })
     })
   }
 
@@ -103,10 +198,131 @@ function buildGeometry(engine) {
     }
   })
 
+  // Дирижёр: вход — модулятор энергии; выходы — голоса, которыми он
+  // управляет сам: пороги энергии, нарастания (шум, дробь), сбивки, глушение.
+  // Выходы идут по нижнему краю в порядке целей слева направо
+  if (tiles['sys:conductor']) {
+    const spec = patch.conductor ?? {}
+    const energy = spec.energy?.source
+    if (energy && tiles[`mod:${energy}`]) {
+      // Стоят рядом в одном ряду — соединены сбоку короткой перемычкой
+      const side = tiles[`mod:${energy}`].rect.y === tiles['sys:conductor'].rect.y
+      wires.push({ id: 'cond-in', kind: 'cv', from: `mod:${energy}`, to: 'sys:conductor', out: 'side', in: 'side', source: energy, label: `${energy} → дирижёр (энергия цикла)`, side })
+    }
+
+    const reasons = {}
+    const add = (layer, why) => (reasons[layer.split('.')[0]] ??= new Set()).add(why)
+    Object.entries(spec.energy?.gates ?? {}).forEach(([layer, rule]) => {
+      add(layer, rule.above !== undefined ? `звучит при E > ${rule.above}` : `звучит при E < ${rule.below}`)
+    })
+    ;(spec.builds ?? []).forEach((build) => {
+      if (build.riser) add('riser', 'нарастание')
+      if (build.roll?.voice) add(build.roll.voice, 'дробь в нарастании')
+      ;(build.mute?.layers ?? []).forEach((layer) => add(layer, 'глушится перед переходом'))
+    })
+    if (spec.fills) {
+      add(spec.fills.voice, 'сбивка в конце фразы')
+      ;(spec.fills.mute ?? []).forEach((layer) => add(layer, 'глушится на сбивке'))
+    }
+
+    Object.entries(reasons)
+      .filter(([id]) => tiles[`voice:${id}`])
+      .sort(([a], [b]) => tiles[`voice:${a}`].rect.x - tiles[`voice:${b}`].rect.x)
+      .forEach(([id, why]) => {
+        // У раскрытой панели правила (малый) кабель идёт в панель
+        const to = tiles[`seq:${id}`] && !engine.sequencer.sequences.some((s) => s.voice === id) ? `seq:${id}` : `voice:${id}`
+        wires.push({
+          id: `cond-${id}`,
+          kind: 'conductor',
+          from: 'sys:conductor',
+          to,
+          out: `cond:${id}`,
+          in: 'conductor',
+          source: `cond:${id}`,
+          label: `дирижёр → ${id}: ${[...why].join(', ')}`
+        })
+      })
+  }
+
+  // Высота нот: триггер берёт ноту у другого модулятора (Turing → Дерево).
+  // Пунктир своего цвета; если нота с того же модулятора, что и триггер, —
+  // её показывает сам кабель триггера
+  engine.triggerSpecs.forEach((trigger, i) => {
+    const source = trigger.note?.source
+    if (!source || source === trigger.from) return
+    if (!tiles[`mod:${source}`] || !tiles[`voice:${trigger.to}`]) return
+    wires.push({
+      id: `pitch-${i}`,
+      kind: 'pitch',
+      from: `mod:${source}`,
+      to: `voice:${trigger.to}`,
+      out: 'pitch',
+      in: 'pitch',
+      source: trigger.to,
+      label: `${source} задаёт высоту нот → ${trigger.to}`
+    })
+  })
+
+  // Источники S&H: из какого модулятора он берёт значение (spec.sources)
+  patch.modulators.forEach((spec) => {
+    ;(spec.sources ?? []).forEach((sourceId) => {
+      if (!tiles[`mod:${sourceId}`] || !tiles[`mod:${spec.id}`]) return
+      wires.push({
+        id: `src-${sourceId}-${spec.id}`,
+        kind: 'cv',
+        from: `mod:${sourceId}`,
+        to: `mod:${spec.id}`,
+        out: 'cv',
+        in: `src:${sourceId}`,
+        source: sourceId,
+        label: `${sourceId} → ${spec.id} (источник)`
+      })
+    })
+  })
+
+  // Выбор: модулятор выбирает вариант паттерна или прогрессию для голоса
+  // (select в грувах). Пунктир, чтобы отличался от модуляции параметров.
+  // Для раскрытого секвенсора эти кабели идут в его панель (ниже)
+  const selectPairs = new Set()
+  engine.sequencer.sequences.forEach((sequence) => {
+    if (open.includes(sequence.voice)) return
+    ;(sequence.inputs ?? []).forEach((modId) => selectPairs.add(`${modId}|${sequence.voice}`))
+  })
+  selectPairs.forEach((pair) => {
+    const [modId, voiceId] = pair.split('|')
+    if (!tiles[`mod:${modId}`] || !tiles[`voice:${voiceId}`]) return
+    wires.push({
+      id: `sel-${modId}-${voiceId}`,
+      kind: 'select',
+      from: `mod:${modId}`,
+      to: `voice:${voiceId}`,
+      out: 'select',
+      in: 'select',
+      source: modId,
+      label: `${modId} выбирает вариант → ${voiceId}`
+    })
+  })
+
+  // Секвенсор: модуляторы-выборщики → панель, панель → плитка голоса
+  Object.values(tiles)
+    .filter((tile) => tile.kind === 'seq')
+    .forEach(({ key, id }) => {
+      const sequences = engine.sequencer.sequences.filter((s) => s.voice === id)
+      const inputs = new Set(sequences.flatMap((s) => s.inputs ?? []))
+      // Голос без паттерна (малый): его правило — дирижёра, кабель от
+      // дирижёра в панель проложен выше
+      inputs.forEach((modId) => {
+        if (!tiles[`mod:${modId}`]) return
+        wires.push({ id: `seq-in-${id}-${modId}`, kind: 'select', from: `mod:${modId}`, to: key, out: 'select', in: modId, source: modId, label: `${modId} → секвенсор ${id}` })
+      })
+      wires.push({ id: `seq-out-${id}`, kind: 'gate', from: key, to: `voice:${id}`, out: 'gate', in: 'seq', source: `voice:${id}`, label: `секвенсор → ${id}` })
+    })
+
   // Порядок джеков на краю: cv-входы слева, триггер и аудио правее
-  const kindOrder = { cv: 0, gate: 1, audio: 2 }
+  const kindOrder = { conductor: -1, cv: 0, select: 1, pitch: 2, gate: 3, audio: 4 }
 
   wires.forEach((wire) => {
+    if (wire.side) return
     const inputs = tiles[wire.to].inputs
     if (!inputs.some((jack) => jack.name === wire.in)) inputs.push({ name: wire.in, kind: wire.kind })
 
@@ -122,7 +338,7 @@ function buildGeometry(engine) {
 
   Object.values(tiles).forEach((tile) => {
     const { rect } = tile
-    const isMixer = tile.key === 'sys:buses' || tile.key === 'sys:master'
+    const isMixer = tile.key === 'sys:master'
 
     tile.inputs.sort((a, b) => (isMixer ? busOrder(a.name) - busOrder(b.name) : kindOrder[a.kind] - kindOrder[b.kind]))
     tile.outputs.sort((a, b) => (isMixer ? busOrder(a.name) - busOrder(b.name) : kindOrder[a.kind] - kindOrder[b.kind]))
@@ -130,15 +346,31 @@ function buildGeometry(engine) {
     spread(rect, tile.inputs.length, 0.16, 0.84).forEach((x, i) => {
       tile.inputs[i].point = { x, y: rect.y }
     })
-    spread(rect, tile.outputs.length, isMixer ? 0.16 : 0.3, isMixer ? 0.84 : 0.7).forEach((x, i) => {
+    // У широкого дирижёра выходы по всей ширине
+    const wide = tile.key === 'sys:conductor'
+    spread(rect, tile.outputs.length, isMixer ? 0.16 : wide ? 0.04 : 0.3, isMixer ? 0.84 : wide ? 0.96 : 0.7).forEach((x, i) => {
       tile.outputs[i].point = { x, y: rect.y + rect.h }
     })
   })
 
+  // Боковые перемычки: выход справа посередине, вход слева посередине
+  wires
+    .filter((wire) => wire.side)
+    .forEach((wire) => {
+      const from = tiles[wire.from].rect
+      const to = tiles[wire.to].rect
+      const y = from.y + from.h / 2
+      tiles[wire.from].outputs.push({ name: wire.out, kind: wire.kind, point: { x: from.x + from.w, y } })
+      tiles[wire.to].inputs.push({ name: wire.in, kind: wire.kind, point: { x: to.x, y } })
+      wire.straight = true
+    })
+
   const cables = wires.map((wire) => {
     const a = tiles[wire.from].outputs.find((jack) => jack.name === wire.out).point
     const b = tiles[wire.to].inputs.find((jack) => jack.name === wire.in).point
-    return { ...wire, a, b, d: cablePath(a, b) }
+    // Короткая перемычка (seq → голос) — прямая, без провисания
+    const d = wire.straight ? `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}` : cablePath(a, b)
+    return { ...wire, a, b, d }
   })
 
   // Связи для подсветки при наведении
@@ -153,19 +385,22 @@ function buildGeometry(engine) {
     })
   })
 
-  const { cols, rows, cell: [cw, ch], gap } = layout
-  const rowGap = layout.rowGap ?? gap
-
-  // Подписи рядов — в отступе над каждым рядом
-  const rowLabels = (layout.rowLabels ?? []).map((text, row) => ({ text, y: row * (ch + rowGap) }))
+  // Подписи рядов — в отступе над рядом, над первой плиткой ряда
+  // (ряд может быть сдвинут к центру и вниз раскрытыми секвенсорами)
+  const rowLabels = (layout.rowLabels ?? []).map((text, row) => ({
+    text,
+    x: extents[row] ? (extents[row].from + rowShift[row]) * (cw + gap) : 0,
+    y: row * (ch + rowGap) + (rowOffset[row] ?? 0)
+  }))
 
   return {
     tiles,
     cables,
     related,
     rowLabels,
-    width: cols * cw + (cols - 1) * gap,
-    height: rows * ch + (rows - 1) * rowGap
+    sequencerVoices: layout.sequencers ?? [],
+    width,
+    height: layout.rows * ch + (layout.rows - 1) * rowGap + extraHeight
   }
 }
 

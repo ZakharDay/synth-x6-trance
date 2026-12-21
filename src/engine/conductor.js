@@ -23,6 +23,93 @@ const STEPS_PER_BAR = 16
 const SILENT_DB = -70
 const HYSTERESIS = 0.03
 
+// Форма дроби: чем ближе конец (progress 0…1), тем чаще и громче удары —
+// четверти, восьмые, шестнадцатые, в последней восьмой части тридцать вторые
+function rollShape(progress) {
+  return {
+    division: progress < 0.5 ? 4 : progress < 0.75 ? 2 : 1,
+    velocity: 0.25 + 0.7 * progress,
+    doubled: progress >= 0.875
+  }
+}
+
+// Сбивка начинается уже плотной: ход 0.6…1
+function fillProgress(inFill, fillSteps) {
+  return 0.6 + 0.4 * (inFill / fillSteps)
+}
+
+// Где и как за цикл играет голос, которым управляет conductor (дробь в
+// нарастаниях, сбивки в конце фраз) — для карты и развёртки на стене.
+// Считает по тем же правилам, что и step(), поэтому картинка совпадает со звуком.
+function describeRolls(spec = {}, structure, voiceId) {
+  const events = []
+  const builds = spec.builds ?? []
+  const fills = spec.fills ?? null
+  const buildAt = (bar) => builds.find((build) => bar >= build.bars[0] && bar < build.bars[1])
+
+  builds.forEach((build) => {
+    if (build.roll?.voice !== voiceId) return
+    const length = build.roll.bars * STEPS_PER_BAR
+    const total = (build.bars[1] - build.bars[0]) * STEPS_PER_BAR
+    const steps = []
+
+    for (let i = 0; i < length; i++) {
+      const shape = rollShape(i / length)
+      if (i % shape.division === 0) steps.push({ step: i, velocity: shape.velocity, doubled: shape.doubled })
+    }
+
+    // Глушение в конце нарастания: последние beats×4 шагов
+    const muteSteps = build.mute ? Math.min(length, build.mute.beats * 4) : 0
+    const nextPhase = structure.phases.find((phase) => phase.bars[0] === build.bars[1])
+
+    events.push({
+      kind: 'build',
+      from: build.bars[1] - build.roll.bars,
+      to: build.bars[1],
+      length,
+      steps,
+      mute: build.mute ? { layers: build.mute.layers, from: length - muteSteps } : null,
+      title: nextPhase ? `дробь → «${nextPhase.name}»` : "дробь",
+      buildFrom: build.bars[0],
+      total
+    })
+  })
+
+  if (fills?.voice === voiceId) {
+    const phrases = Math.floor(structure.cycleBars / fills.every)
+    const perBig = fills.bigEvery ? fills.bigEvery / fills.every : 0
+
+    for (let phrase = 0; phrase < phrases; phrase++) {
+      const big = perBig > 0 && phrase % perBig === perBig - 1
+      const length = (big ? fills.bigBeats ?? fills.beats : fills.beats) * 4
+      const to = (phrase + 1) * fills.every
+      const from = to - length / STEPS_PER_BAR
+      const phase = structure.phases.find((p) => from >= p.bars[0] && from < p.bars[1])
+
+      // Внутри нарастания сбивки нет, в пропущенных фазах — тоже
+      if (buildAt(from) || fills.skip?.includes(phase?.id)) continue
+
+      const steps = Array.from({ length }, (_, i) => {
+        const shape = rollShape(fillProgress(i, length))
+        return { step: i, velocity: shape.velocity, doubled: shape.doubled }
+      })
+
+      events.push({
+        kind: 'fill',
+        big,
+        from,
+        to,
+        length,
+        steps,
+        mute: fills.mute?.length ? { layers: fills.mute, from: 0 } : null,
+        title: `${big ? 'длинная сбивка' : 'сбивка'} в конце фразы · ${phase?.name ?? ''}`
+      })
+    }
+  }
+
+  return events.sort((a, b) => a.from - b.from)
+}
+
 function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, clock }) {
   const history = createHistory(256)
   const phaseRules = spec.phases ?? {}
@@ -100,8 +187,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
 
   // Дробь: чем ближе конец, тем чаще удары и громче
   function playRoll(time, voiceId, progress, stepSeconds) {
-    const division = progress < 0.5 ? 4 : progress < 0.75 ? 2 : 1
-    const velocity = 0.25 + 0.7 * progress
+    const { division, velocity } = rollShape(progress)
     return { division, velocity, voice: voices[voiceId], time, stepSeconds, progress }
   }
 
@@ -112,7 +198,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
     roll.voice.trigger(roll.time, { velocity: roll.velocity })
 
     // Последняя восьмая часть — тридцать вторые
-    if (roll.progress >= 0.875) {
+    if (rollShape(roll.progress).doubled) {
       roll.voice.trigger(roll.time + roll.stepSeconds / 2, { velocity: roll.velocity })
     }
   }
@@ -178,7 +264,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
       if (inFill >= 0) {
         mode = 'fill'
         ;(fills.mute ?? []).forEach((layer) => mutes.add(layer))
-        triggerRoll(playRoll(time, fills.voice, 0.6 + 0.4 * (inFill / fillSteps), stepSeconds), 0)
+        triggerRoll(playRoll(time, fills.voice, fillProgress(inFill, fillSteps), stepSeconds), 0)
       }
     }
 
@@ -194,7 +280,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
     if (build?.roll) active.push(build.roll.voice)
     if (mode === 'fill') active.push(fills.voice)
 
-    history.push({ time, bars, energy, mode, phaseId: lastPhaseId, active: new Set(active) })
+    history.push({ time, bars, energy, mode, phaseId: lastPhaseId, active: new Set(active), mutes: new Set(mutes) })
   }
 
   function reset() {
@@ -220,4 +306,4 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
   }
 }
 
-export { createConductor }
+export { createConductor, describeRolls, rollShape }

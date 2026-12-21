@@ -1,5 +1,7 @@
 import React from 'react'
 
+import { shapes } from '../../engine/mod/lfo.js'
+
 // Статичная разметка плиток. Всё, что движется, обновляет цикл кадров
 // в Wall.jsx через data-атрибуты и CSS-переменные — React здесь не участвует.
 
@@ -116,31 +118,51 @@ function modMeta(spec) {
   }
 }
 
-function BreathTile({ spec, phases, cycleBars }) {
+// Цикл энергии: кривая энергии E за весь цикл, курсор — где мы сейчас,
+// пунктиры — пороги, по которым дирижёр открывает слои
+const BREATH_W = 100
+const BREATH_H = 56
+
+function breathY(value) {
+  return BREATH_H - 2 - value * (BREATH_H - 6)
+}
+
+function BreathTile({ spec, gates = {} }) {
+  const shape = shapes[spec.shape] ?? shapes.sine
+  const points = []
+  for (let i = 0; i <= 64; i++) {
+    const raw = i / 64 + (spec.phase ?? 0)
+    const value = shape(raw - Math.floor(raw))
+    points.push(`${((i / 64) * BREATH_W).toFixed(1)},${breathY(value).toFixed(1)}`)
+  }
+
+  const thresholds = Object.entries(gates)
+    .filter(([, rule]) => rule.above !== undefined)
+    .map(([layer, rule]) => ({ layer: layer.split('.')[0], value: rule.above }))
+
   return (
     <>
-      <Head name={spec.name} meta={`${formatBars(spec.period)} · цикл`} />
-      <svg className="Breath" viewBox="-50 -50 100 100" data-el="phasor">
-        {phases.map((phase, i) => (
-          <g key={phase.id} className="Breath__phase" data-phase={i}>
-            <path
-              className="Breath__arc"
-              d={arcPath(42, phase.bars[0] / cycleBars + 0.004, phase.bars[1] / cycleBars - 0.004)}
-            />
+      <Head name={spec.name} meta={`${formatBars(spec.period)} · E 0…1`} />
+      <svg className="Breath" viewBox={`0 0 ${BREATH_W} ${BREATH_H}`} preserveAspectRatio="none">
+        {thresholds.map(({ layer, value }) => (
+          <g key={layer} className="Breath__gate">
+            <line x1="0" x2={BREATH_W} y1={breathY(value)} y2={breathY(value)} />
           </g>
         ))}
-        <circle className="Breath__energy" r="33" pathLength="100" data-el="energy" />
-        <g className="Phasor__hand">
-          <circle className="Phasor__dot Breath__dot" cy="-42" r="3.6" />
-        </g>
-        <text className="Breath__phaseName" y="-2" data-el="phase-name">
-          —
-        </text>
-        <text className="Breath__energyText" y="12" data-el="value">
-          —
-        </text>
+        <polyline className="Breath__curve" points={points.join(' ')} />
+        <line className="Breath__cursor" data-el="cursor" x1="0" x2="0" y1="0" y2={BREATH_H} />
       </svg>
-      <div className="Tile__foot">{spec.label}</div>
+      <div className="Breath__gates">
+        {thresholds.map(({ layer, value }) => (
+          <span key={layer} title={`дирижёр открывает ${layer} при E > ${value}`}>
+            {layer} {value}
+          </span>
+        ))}
+      </div>
+      <div className="Tile__readout">
+        <span data-el="value">—</span>
+      </div>
+      <Bar />
     </>
   )
 }
@@ -161,7 +183,10 @@ function LfoTile({ spec }) {
       <Phasor glyph={glyph} />
       <div className="Tile__readout">
         <span data-el="value">—</span>
-        <span className="Tile__extra" data-el="extra" />
+        {/* У S&H — что он выбирает; у аудио-LFO сюда пишется частота */}
+        <span className="Tile__extra" data-el="extra">
+          {spec.type === 'sampleHold' ? spec.label : null}
+        </span>
       </div>
       <Bar />
     </>
@@ -179,7 +204,10 @@ function TuringTile({ spec }) {
       </div>
       <div className="Tile__readout">
         <span data-el="value">—</span>
-        <span className="Tile__extra">{spec.label}</span>
+        {/* Если петля задаёт ноты, здесь видно, какую ноту она даёт сейчас */}
+        <span className="Tile__extra" data-el="extra">
+          {spec.label}
+        </span>
       </div>
       <Bar />
     </>
@@ -224,8 +252,8 @@ function DiceTile({ spec }) {
   )
 }
 
-function ModTile({ spec, phases, cycleBars }) {
-  if (spec.id === 'breath') return <BreathTile spec={spec} phases={phases} cycleBars={cycleBars} />
+function ModTile({ spec, gates }) {
+  if (spec.id === 'breath') return <BreathTile spec={spec} gates={gates} />
   if (spec.type === 'turing') return <TuringTile spec={spec} />
   if (spec.type === 'euclid') return <EuclidTile spec={spec} />
   if (spec.type === 'dice') return <DiceTile spec={spec} />
@@ -252,7 +280,9 @@ function VoiceTile({ id, spec, params }) {
           ))}
         </div>
       </div>
-      <div className="Tile__foot">{spec.channel?.bus ?? 'master'}</div>
+      <div className="Tile__foot" data-el="foot">
+        {spec.channel?.bus ?? 'master'}
+      </div>
     </>
   )
 }
@@ -280,10 +310,40 @@ function ClockTile({ bpm }) {
   )
 }
 
+// Дирижёр: полоса секций с курсором (клик — переход), текущая секция,
+// грув, аккорд, режим (нарастание, сбивка) и энергия цикла. Кабели от него
+// идут к голосам, которыми он управляет сам
+function ConductorTile({ strip }) {
+  return (
+    <>
+      <div className="Cond__head">
+        <span className="Tile__name">Дирижёр</span>
+        <span className="Tile__meta">conductor · секции, пороги энергии, нарастания, сбивки</span>
+        <span className="Cond__position" data-caption-position>
+          —
+        </span>
+      </div>
+      {strip}
+      <div className="Cond__row">
+        <span>секция</span>
+        <b data-el="phase-name">—</b>
+        <span>грув</span>
+        <b data-el="groove">—</b>
+        <span>аккорд</span>
+        <b data-el="chord">—</b>
+        <span className="Form__mode" data-el="mode" />
+        <span className="Cond__energy">энергия</span>
+        <b data-el="value">—</b>
+      </div>
+      <Bar />
+    </>
+  )
+}
+
 function FormTile() {
   return (
     <>
-      <Head name="Форма" meta="conductor" />
+      <Head name="Секция" meta="conductor" />
       <div className="Form">
         <div className="Form__phase" data-el="phase-name">
           —
@@ -305,20 +365,151 @@ function FormTile() {
   )
 }
 
-function BusesTile({ buses }) {
+// Шкала фейдера канала: −40…0 дБ снизу вверх
+const FADER_FLOOR = -40
+
+function faderPosition(db) {
+  return Math.min(1, Math.max(0, (db - FADER_FLOOR) / -FADER_FLOOR))
+}
+
+// Полоса канала голоса: уровень, фейдер (метка автора и текущая громкость
+// после дирижёра), панорама, отправки, состояние и кнопка mute
+function ChannelTile({ spec, onMute }) {
+  const author = spec.channel?.volume ?? 0
+  const sends = spec.channel?.sends ?? {}
+
   return (
     <>
-      <Head name="Шины" meta="mix" />
-      <div className="Meters">
-        {buses.map((bus) => (
-          <div className="Meters__item" key={bus}>
-            <div className="Meter" data-meter={bus}>
-              <div className="Meter__fill" />
-            </div>
-            <span>{bus}</span>
+      <div className="Chan__name">{spec.name}</div>
+      <div className="Chan__db" data-el="value">
+        —
+      </div>
+      <div className="Chan__fader">
+        <div className="Chan__meter" data-el="meter">
+          <div className="Chan__meterFill" />
+        </div>
+        <div className="Chan__track">
+          <div
+            className="Chan__mark Chan__mark--author"
+            style={{ bottom: `${faderPosition(author) * 100}%` }}
+            title={`громкость в патче ${author} дБ`}
+          />
+          <div className="Chan__mark Chan__mark--live" data-el="fader" />
+        </div>
+      </div>
+      <div className="Chan__pan" title="панорама">
+        <div className="Chan__panDot" data-el="pan" />
+      </div>
+      <div className="Chan__sends">
+        {['delay', 'reverb'].map((name) => (
+          <div
+            key={name}
+            className={`Chan__send ${sends[name] === undefined ? 'is-off' : ''}`}
+            title={sends[name] === undefined ? `${name}: нет отправки` : `${name} ${sends[name]} дБ`}
+            style={{ '--v': sends[name] === undefined ? 0 : faderPosition(sends[name]) }}
+          >
+            <span>{name === 'delay' ? 'd' : 'r'}</span>
+            <i />
           </div>
         ))}
       </div>
+      <div className="Chan__state" data-el="state">
+        —
+      </div>
+      <button type="button" className="Chan__mute" data-el="mute" title="выключить канал (mute)" onClick={onMute}>
+        M
+      </button>
+    </>
+  )
+}
+
+// Полоса шины — как полоса канала: имя в две строки, уровень, фейдер
+// шины, sidechain (если есть), состояние и кнопка mute
+function BusTile({ id, spec, sidechain, onMute }) {
+  const ducked = sidechain?.buses?.includes(id)
+  const volume = spec?.volume ?? 0
+
+  return (
+    <>
+      <div className="Chan__name Chan__name--two">
+        <span>Шина</span>
+        <span>{id}</span>
+      </div>
+      <div className="Chan__db" data-el="value">
+        —
+      </div>
+      <div className="Chan__fader">
+        <div className="Chan__meter" data-el="meter">
+          <div className="Chan__meterFill" />
+        </div>
+        <div className="Chan__track">
+          <div
+            className="Chan__mark Chan__mark--author"
+            style={{ bottom: `${faderPosition(volume) * 100}%` }}
+            title={`громкость шины в патче ${volume} дБ`}
+          />
+          <div className="Chan__mark Chan__mark--live" data-el="fader" />
+        </div>
+      </div>
+      <div className="Chan__note" title={ducked ? `шина приседает от каждого удара ${sidechain.source} на ${Math.round(sidechain.depth * 100)}%` : undefined}>
+        {ducked ? `sc ← ${sidechain.source} ${Math.round(sidechain.depth * 100)}%` : '\u00a0'}
+      </div>
+      <div className="Chan__state" data-el="state">
+        —
+      </div>
+      <button type="button" className="Chan__mute" data-el="mute" title="выключить шину (mute)" onClick={onMute}>
+        M
+      </button>
+    </>
+  )
+}
+
+// Возврат send-эффекта: сверху полоса как у шины (громкость возврата,
+// уровень, фейдер с меткой из патча), снизу — ручки эффекта, как ручки
+// параметров на плитках голосов. Задержка: обратная связь и срез верхов;
+// реверб: размер комнаты и демпфирование. Ручки показывают живое значение.
+const RETURN_KNOBS = {
+  delay: ['fb', 'lp'],
+  reverb: ['size', 'damp']
+}
+
+function ReturnTile({ name, author, onMute }) {
+  return (
+    <>
+      <div className="Chan__name Chan__name--two">
+        <span>Возврат</span>
+        <span>{name}</span>
+      </div>
+      <div className="Chan__db" data-el="value">
+        —
+      </div>
+      <div className="Chan__fader">
+        <div className="Chan__meter" data-el="meter">
+          <div className="Chan__meterFill" />
+        </div>
+        <div className="Chan__track">
+          <div
+            className="Chan__mark Chan__mark--author"
+            style={{ bottom: `${faderPosition(author) * 100}%` }}
+            title={`громкость возврата в патче ${author} дБ`}
+          />
+          <div className="Chan__mark Chan__mark--live" data-el="fader" />
+        </div>
+      </div>
+      <div className="Voice__params Ret__knobs">
+        {RETURN_KNOBS[name].map((label, i) => (
+          <div className="Knob" key={label} data-el={`title-${i}`}>
+            <svg viewBox="-12 -12 24 24">
+              <circle className="Knob__track" r="9" pathLength="100" />
+              <circle className="Knob__value" r="9" pathLength="100" data-el={`knob-${i}`} />
+            </svg>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="Chan__mute" data-el="mute" title="выключить возврат (mute)" onClick={onMute}>
+        M
+      </button>
     </>
   )
 }
@@ -340,7 +531,11 @@ function SendTile({ name, meta, param }) {
   )
 }
 
-function MasterTile() {
+// Выход: уровень, а справа — цепочка мастера: компрессор и лимитер.
+// У каждого — настройки и полоска «насколько сейчас поджимает» (дБ)
+function MasterTile({ master = {} }) {
+  const comp = master.compressor ?? {}
+
   return (
     <>
       <Head name="Выход" meta="master" />
@@ -351,29 +546,50 @@ function MasterTile() {
         <div className="Master__value" data-el="value">
           −∞
         </div>
+        <div className="Master__chain">
+          <div className="Dyn">
+            <div className="Dyn__head">
+              <b>comp</b>
+              <span data-el="comp-gr">0.0 dB</span>
+            </div>
+            <div className="Dyn__bar">
+              <i data-el="comp-bar" />
+            </div>
+            <div className="Dyn__params">
+              {comp.threshold ?? -14} dB · {comp.ratio ?? 2.5}:1 · {Math.round((comp.attack ?? 0.01) * 1000)}/{Math.round((comp.release ?? 0.15) * 1000)} ms
+            </div>
+          </div>
+          <div className="Dyn">
+            <div className="Dyn__head">
+              <b>limit</b>
+              <span data-el="limit-gr">0.0 dB</span>
+            </div>
+            <div className="Dyn__bar">
+              <i data-el="limit-bar" />
+            </div>
+            <div className="Dyn__params">{master.limiter ?? -1} dB</div>
+          </div>
+        </div>
       </div>
-      <div className="Tile__foot">comp · limit −1 dB</div>
+      <div className="Tile__foot">громкость {master.volume ?? 0} dB → comp → limit</div>
     </>
   )
 }
 
-function SystemTile({ id, engine, buses }) {
+function SystemTile({ id, engine, buses, onMute }) {
   switch (id) {
     case 'clock':
       return <ClockTile bpm={engine.patch.meta.bpm} />
     case 'form':
       return <FormTile />
-    case 'buses':
-      return <BusesTile buses={buses} />
     case 'delay':
-      return <SendTile name="Задержка" meta="3/16 · ping-pong" param="delay" />
     case 'reverb':
-      return <SendTile name="Реверб" meta="freeverb" param="reverb" />
+      return <ReturnTile name={id} author={engine.patch.mix?.sends?.[id]?.volume ?? 0} onMute={onMute} />
     case 'master':
-      return <MasterTile />
+      return <MasterTile master={engine.patch.mix?.master} />
     default:
       return <Head name={id} />
   }
 }
 
-export { ModTile, VoiceTile, SystemTile }
+export { ModTile, VoiceTile, SystemTile, ChannelTile, BusTile, ConductorTile, faderPosition }

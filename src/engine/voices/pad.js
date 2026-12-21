@@ -3,7 +3,7 @@ import * as Tone from 'tone'
 import { createHitLog } from './envelope.js'
 
 // Пэд: тёплый аккорд из «толстых» пил, медленная атака и длинный хвост.
-// «Дрейф» двигает расстройку и ширину — тёплый ночной воздух.
+// «Плавный рандом» (drift) двигает расстройку и ширину — тёплый ночной воздух.
 
 function createPad({ channel }) {
   const state = {}

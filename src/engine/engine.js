@@ -134,7 +134,7 @@ function createEngine(patch, options = {}) {
     // Какие слои звучат в каждой фазе — чтобы подписать редактируемые секвенции
     layers: Object.fromEntries(Object.entries(patch.conductor?.phases ?? {}).map(([id, phase]) => [id, phase.layers])),
     // Голоса, чьи секвенции можно править на стене
-    editable: Object.keys(patch.layout?.sequencers ?? {}),
+    editable: patch.layout?.sequencers ?? [],
     key: { root: patch.meta.root, scale: patch.meta.harmonyScale ?? 'minor' },
     // Значения модуляторов для выбора вариантов (гармония, узоры)
     getValues: (time) => history.at(time)?.values,
@@ -462,7 +462,8 @@ function createEngine(patch, options = {}) {
     untouch,
     fireEvent,
     participation,
-    triggerSpecs: triggers.map(({ from, to }) => ({ from, to })),
+    // note — откуда триггер берёт высоту ноты (модулятор и лад) — для стены
+    triggerSpecs: triggers.map(({ from, to, note }) => ({ from, to, note })),
     setConductor: (on) => conductor.setEnabled(on, clock.transport.now()),
     isConductorOn: conductor.isEnabled
   }

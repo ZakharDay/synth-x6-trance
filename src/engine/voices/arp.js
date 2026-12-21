@@ -3,7 +3,7 @@ import * as Tone from 'tone'
 import { percussive, createHitLog } from './envelope.js'
 
 // Арпеджио: короткий щипок — квадрат + расстроенная пила через ФНЧ
-// с быстрой огибающей. Яркость (arp.cutoff) двигает «Волна»,
+// с быстрой огибающей. Яркость (arp.cutoff) двигает «LFO 13 тактов» (wave),
 // пространство даёт задержка 3/16.
 
 function createArp({ channel }) {

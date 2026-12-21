@@ -6,7 +6,9 @@
   position: fixed;
   inset: 0;
   display: flex;
-  padding: 48px 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 0 48px;
   overflow-x: hidden;
   overflow-y: auto;
   background: var(--wall);
@@ -28,12 +30,84 @@
   transform-origin: top left;
 }
 
+/* Липкая верхняя панель на всю ширину окна */
+/* Липкая панель: скрыта, пока видна плитка дирижёра */
+.Wall__top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 14px 32px 10px;
+  border-bottom: 1px solid var(--tile);
+  background: var(--wall);
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+}
+
+.Wall.is-stuck .Wall__top {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Подпись патча над стеной (в масштабе стены) */
+.Wall__caption--stage {
+  margin-bottom: 18px;
+}
+
+/* Дирижёр: широкая плитка сверху */
+.Tile--conductor {
+  gap: 8px;
+}
+
+.Cond__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.Cond__position {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text);
+}
+
+.Cond__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--label);
+
+  b {
+    margin-right: 8px;
+    font-weight: 400;
+    color: var(--text-bright);
+  }
+}
+
+.Cond__energy {
+  margin-left: auto;
+}
+
+.Tile--conductor .Bar__fill {
+  background: var(--structure);
+}
+
 .Wall__caption {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   color: var(--label);
 
@@ -47,7 +121,7 @@
 
 .Wall__patch {
   position: relative;
-  margin-top: 34px;
+  margin-top: 20px;
 }
 
 /* Подпись ряда — в отступе над рядом */
@@ -268,53 +342,43 @@
   opacity: 0.6;
 }
 
-/* Дыхание: большой круг цикла с фазами */
+/* Цикл энергии (breath): кривая энергии за цикл, курсор, пороги дирижёра */
 
 .Breath {
   flex: 1;
   min-height: 0;
   width: 100%;
-  margin: 4px 0;
+  margin: 6px 0 2px;
   overflow: visible;
 }
 
-.Breath__arc {
-  fill: none;
-  stroke: var(--tile-line);
-  stroke-width: 2.4;
-  transition: stroke 0.6s;
-}
-
-.Breath__phase.is-current .Breath__arc {
-  stroke: var(--structure);
-}
-
-.Breath__energy {
+.Breath__curve {
   fill: none;
   stroke: var(--cv);
   stroke-width: 1.2;
-  stroke-dasharray: 100 100;
-  stroke-dashoffset: 100;
-  transform: rotate(-90deg);
-  opacity: 0.8;
+  vector-effect: non-scaling-stroke;
 }
 
-.Breath__dot {
-  fill: var(--text-bright);
+.Breath__gate line {
+  stroke: var(--structure);
+  stroke-dasharray: 2 2;
+  stroke-width: 1;
+  opacity: 0.6;
+  vector-effect: non-scaling-stroke;
 }
 
-.Breath__phaseName {
-  fill: var(--text-bright);
-  font-family: var(--font-ui);
-  font-size: 8px;
-  text-anchor: middle;
+.Breath__cursor {
+  stroke: var(--text-bright);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
-.Breath__energyText {
-  fill: var(--label);
+.Breath__gates {
+  display: flex;
+  justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 5.5px;
-  text-anchor: middle;
+  font-size: 6.5px;
+  color: var(--structure);
 }
 
 /* Turing: биты регистра */
@@ -557,6 +621,45 @@
   margin: 14px 0 8px;
 }
 
+/* Цепочка мастера: компрессор и лимитер */
+.Master__chain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: auto;
+  width: 92px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+}
+
+.Dyn__head {
+  display: flex;
+  justify-content: space-between;
+
+  b {
+    font-weight: 400;
+    color: var(--text-bright);
+  }
+}
+
+/* Полоска поджатия растёт справа налево — как стрелка gain reduction */
+.Dyn__bar {
+  position: relative;
+  height: 3px;
+  margin: 3px 0 2px;
+  background: var(--tile-line);
+
+  i {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 0;
+    background: var(--gate);
+  }
+}
+
 .Meter--master {
   flex: none;
   width: 6px;
@@ -575,9 +678,44 @@
 
 /* Секвенсор голоса: шаги, курсор, вкладки секвенций, копирование */
 
+/* Панель секвенсора — поверх кабелей, чтобы провода не мешали правке */
 .Tile--seq {
+  z-index: 3;
   padding-bottom: 7px;
+  box-shadow: 0 0 0 1px var(--tile-line);
 }
+
+/* Голос с секвенсором: метка в правом верхнем углу (seq; у малого — rule,
+   правило дирижёра). У раскрытого — подсвечена */
+.Tile.has-seq::after {
+  content: attr(data-seq) ' ▾';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 1px 4px;
+  border: 1px solid var(--tile-line);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  line-height: 1.2;
+  color: var(--label);
+  pointer-events: none;
+}
+
+.Tile.has-seq:hover::after {
+  color: var(--text-bright);
+}
+
+.Tile.has-seq.is-open {
+  box-shadow: inset 0 -2px 0 var(--audio);
+
+  &::after {
+    content: attr(data-seq) ' ▴';
+    border-color: var(--audio);
+    color: var(--audio);
+  }
+}
+
 
 .Seq__head {
   display: flex;
@@ -770,6 +908,335 @@
   }
 }
 
+/* Панель правила (малый): карта цикла и развёртка дроби */
+
+.Roll__map {
+  position: relative;
+  height: 34px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--tile-line);
+}
+
+.Roll__phase {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--tile-line);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+  opacity: 0.6;
+
+  span {
+    position: absolute;
+    top: 1px;
+    left: 3px;
+  }
+}
+
+.Roll__marks {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 22px;
+  overflow: visible;
+}
+
+.Roll__mark {
+  fill: var(--audio);
+  opacity: 0.45;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.75;
+  }
+
+  &.is-shown {
+    opacity: 1;
+  }
+
+  &.is-pinned {
+    stroke: var(--text-bright);
+    stroke-width: 0.3;
+  }
+}
+
+.Roll__cursor {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-bright);
+  pointer-events: none;
+}
+
+.Roll__unroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 8px;
+}
+
+.Roll__caption {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--label);
+
+  b {
+    font-weight: 400;
+    color: var(--text-bright);
+  }
+}
+
+.Roll__rows {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-height: 0;
+}
+
+/* Удар дроби: яркость — громкость; тридцать вторые — клетка пополам */
+.Roll__hit {
+  cursor: default;
+
+  &.is-on {
+    opacity: calc(0.25 + var(--v) * 0.75);
+  }
+
+  &.is-doubled {
+    background: linear-gradient(90deg, var(--audio) 0 44%, transparent 44% 56%, var(--audio) 56%);
+  }
+}
+
+.Roll__mute {
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 3px, transparent 3px 6px);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  white-space: nowrap;
+  color: var(--label);
+}
+
+/* Полоса канала голоса */
+
+.Tile--channel,
+.Tile--bus,
+.Tile--delay,
+.Tile--reverb {
+  align-items: center;
+  padding: 5px 4px 5px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+
+  &[data-state='silent'] {
+    opacity: 0.45;
+  }
+}
+
+.Chan__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: 8.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-bright);
+}
+
+/* Имя шины в две строки: «Шина» / «drums» */
+.Chan__name--two {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+
+  span:last-child {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--text);
+  }
+}
+
+/* Подпись под фейдером (sidechain у шины) */
+.Chan__note {
+  margin-top: 5px;
+  white-space: nowrap;
+  color: var(--gate);
+}
+
+.Chan__db {
+  margin: 1px 0 3px;
+  color: var(--text);
+}
+
+/* Уровень и фейдер рядом: слева метр, справа дорожка с метками */
+.Chan__fader {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-height: 0;
+}
+
+.Chan__meter {
+  --v: 0;
+
+  position: relative;
+  width: 3px;
+  background: var(--tile-line);
+}
+
+.Chan__meterFill {
+  position: absolute;
+  inset: 0;
+  background: var(--audio);
+  transform: scaleY(var(--v));
+  transform-origin: bottom;
+}
+
+.Chan__track {
+  position: relative;
+  width: 2px;
+  background: var(--tile-line);
+}
+
+.Chan__mark {
+  position: absolute;
+  left: -5px;
+  width: 12px;
+  height: 2px;
+  margin-bottom: -1px;
+}
+
+/* Метка автора — громкость из патча; живая — после дирижёра */
+.Chan__mark--author {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--label);
+  height: 4px;
+  margin-bottom: -2px;
+}
+
+.Chan__mark--live {
+  background: var(--text-bright);
+  transition: bottom 0.1s linear;
+}
+
+.Chan__pan {
+  position: relative;
+  width: 70%;
+  height: 1px;
+  margin: 6px 0 4px;
+  background: var(--tile-line);
+}
+
+.Chan__panDot {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.Chan__sends {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 80%;
+}
+
+.Chan__send {
+  --v: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 3px;
+
+  i {
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, var(--cv) calc(var(--v) * 100%), var(--tile-line) 0);
+  }
+
+  &.is-off {
+    opacity: 0.35;
+  }
+}
+
+/* Кнопка mute: включена — канал выключен вручную */
+.Chan__mute {
+  width: 80%;
+  margin-top: 3px;
+  padding: 1px 0;
+  border: 1px solid var(--tile-line);
+  border-radius: 2px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-bright);
+  }
+
+  &.is-on {
+    border-color: var(--gate);
+    background: var(--gate);
+    color: var(--wall);
+  }
+}
+
+.Tile--channel[data-state='off'] .Chan__fader,
+.Tile--channel[data-state='off'] .Chan__pan,
+.Tile--channel[data-state='off'] .Chan__sends,
+.Tile--bus[data-state='off'] .Chan__fader {
+  opacity: 0.3;
+}
+
+.Chan__state {
+  margin-top: 3px;
+
+  [data-state='on'] > & {
+    color: var(--audio);
+  }
+
+  [data-state='muted'] > & {
+    color: var(--gate);
+  }
+
+  [data-state='off'] > & {
+    color: var(--gate);
+  }
+}
+
+/* Возврат эффекта: полоса сверху, ручки эффекта снизу */
+
+.Ret__knobs {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.Tile--delay[data-state='off'] .Chan__fader,
+.Tile--reverb[data-state='off'] .Chan__fader,
+.Tile--delay[data-state='off'] .Ret__knobs,
+.Tile--reverb[data-state='off'] .Ret__knobs {
+  opacity: 0.3;
+}
+
 /* Кабели */
 
 .Cables {
@@ -798,6 +1265,27 @@
   stroke-opacity: calc(0.2 + var(--sig) * 0.8);
 }
 
+/* Дирижёр → голоса: пороги энергии, нарастания, сбивки, глушение */
+.Cable--conductor {
+  stroke: var(--structure);
+  stroke-width: 1;
+  stroke-opacity: calc(0.15 + var(--sig) * 0.7);
+}
+
+/* Высота нот (pitch): пунктир цвета триггеров, вспыхивает с ударом голоса */
+.Cable--pitch {
+  stroke: var(--gate);
+  stroke-dasharray: 1.5 3;
+  stroke-opacity: calc(0.25 + var(--sig) * 0.75);
+}
+
+/* Выбор варианта (select): пунктир, вспыхивает, когда S&H берёт значение */
+.Cable--select {
+  stroke: var(--structure);
+  stroke-dasharray: 3 3;
+  stroke-opacity: calc(0.2 + var(--sig) * 0.8);
+}
+
 .Cable--audio {
   stroke: var(--audio);
   stroke-width: 0.9;
@@ -814,6 +1302,18 @@
 }
 
 .Jack--gate {
+  stroke: var(--gate);
+}
+
+.Jack--conductor {
+  stroke: var(--structure);
+}
+
+.Jack--select {
+  stroke: var(--structure);
+}
+
+.Jack--pitch {
   stroke: var(--gate);
 }
 
@@ -844,9 +1344,8 @@
 
 .Strip {
   position: relative;
-  margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 10px;
 }
 
 .Strip__track {
