@@ -1038,8 +1038,7 @@
 
 .Tile--channel,
 .Tile--bus,
-.Tile--delay,
-.Tile--reverb {
+.Tile--return {
   align-items: center;
   padding: 5px 4px 5px;
   font-family: var(--font-mono);
@@ -1237,10 +1236,8 @@
   margin-top: 4px;
 }
 
-.Tile--delay[data-state='off'] .Chan__fader,
-.Tile--reverb[data-state='off'] .Chan__fader,
-.Tile--delay[data-state='off'] .Ret__knobs,
-.Tile--reverb[data-state='off'] .Ret__knobs {
+.Tile--return[data-state='off'] .Chan__fader,
+.Tile--return[data-state='off'] .Ret__knobs {
   opacity: 0.3;
 }
 

@@ -1,14 +1,19 @@
 import * as Tone from 'tone'
 
-// Микшер: канал на голос → шина → master (компрессор + лимитер) → выход.
+import { createEffect, effectValues, effectTypes, exposedName } from '../types/effects/index.js'
+
+// Микшер: канал на голос → шина → master → выход. Эффекты — цепочки из
+// патча (src/types/effects): у возвратов, у шин (вставки) и у мастера.
 //
 // patch.mix: {
-//   buses:     { drums: { volume }, … },
-//   sends:     { delay: { time, feedback, highpass, lowpass, volume },
-//                reverb: { roomSize, dampening, volume } },
+//   buses:     { drums: { volume, chain? }, … },
+//   returns:   { delay: { volume, chain: [{ type, id?, … }], knobs? }, … },
 //   sidechain: { source: 'kick', buses: ['music'], depth, release },
-//   master:    { volume, compressor: {…}, limiter: дБ }
+//   master:    { volume, chain: [{ type: 'compressor', … }, { type: 'limiter', … }] }
 // }
+// Модулируемые параметры возврата — по его имени: delay.level (уровень
+// возврата 0…1, 0.5 — громкость из патча), delay.feedback, delay.lpFrequency
+// (у звена с id имя параметра — id + Param).
 // Канал голоса создаётся по voices.<id>.channel: { bus, volume, pan, sends }.
 // sends голоса — уровни отправки в дБ: { delay: -12, reverb: -10 }.
 //
@@ -36,21 +41,23 @@ function createGate() {
 
 function createMixer(mix = {}) {
   const masterSpec = mix.master ?? {}
-
-  const compressor = new Tone.Compressor({
-    threshold: -14,
-    ratio: 2.5,
-    attack: 0.01,
-    release: 0.15,
-    knee: 6,
-    ...masterSpec.compressor
-  })
-  const limiter = new Tone.Limiter(masterSpec.limiter ?? -1)
   const master = new Tone.Channel({ ...STEREO, volume: masterSpec.volume ?? 0 })
   const meter = new Tone.Meter({ smoothing: 0.6 })
 
-  master.chain(compressor, limiter, Tone.getDestination())
-  limiter.connect(meter)
+  // Цепочка звеньев эффектов: вход → … → выход
+  function buildChain(entries = []) {
+    return entries.map((entry) => ({ entry, effect: createEffect(entry) }))
+  }
+
+  function connectChain(from, chain, to) {
+    const nodes = chain.map(({ effect }) => effect.node)
+    from.chain(...nodes, to)
+  }
+
+  // Мастер: громкость → цепочка (обычно компрессор и лимитер) → выход
+  const masterChain = buildChain(masterSpec.chain)
+  connectChain(master, masterChain, Tone.getDestination())
+  ;(masterChain.at(-1)?.effect.node ?? master).connect(meter)
 
   // Sidechain: шины, которые приседают от удара источника (обычно бочки)
   const sidechain = mix.sidechain ?? null
@@ -65,11 +72,17 @@ function createMixer(mix = {}) {
     const gate = createGate()
     gates.buses[id] = gate
 
+    // Вставки шины (необязательно) — после выключателя mute
+    const inserts = buildChain(spec.chain)
+    const tail = new Tone.Gain({ ...STEREO, gain: 1 })
+    connectChain(gate, inserts, tail)
+    bus.connect(gate)
+
     if (sidechain?.buses?.includes(id)) {
       duckers[id] = new Tone.Gain(1)
-      bus.chain(gate, duckers[id], master)
+      tail.chain(duckers[id], master)
     } else {
-      bus.chain(gate, master)
+      tail.connect(master)
     }
 
     buses[id] = bus
@@ -85,32 +98,51 @@ function createMixer(mix = {}) {
 
   Object.keys(buses).forEach((id) => attachMeter(id, gates.buses[id]))
 
-  // Send-эффекты. Каналы голосов отправляют в них сигнал по имени.
-  const sendsSpec = mix.sends ?? {}
+  // Возвраты эффектов. Каналы голосов отправляют в них сигнал по имени
+  // (voices.*.channel.sends): вход → цепочка → громкость возврата → mute → мастер
   const returns = {}
+  const returnSpecs = mix.returns ?? {}
+  const returnChains = {}
+  const sendInputs = {}
+  // Модулируемые параметры возвратов: { delay: { level, feedback, … } }
+  const returnParams = {}
 
-  const delaySpec = { time: '8n.', feedback: 0.35, highpass: 300, lowpass: 3500, volume: -6, ...sendsSpec.delay }
-  const delayIn = new Tone.Channel({ ...STEREO })
-  const delayHigh = new Tone.Filter({ type: 'highpass', frequency: delaySpec.highpass })
-  const delay = new Tone.PingPongDelay({ delayTime: delaySpec.time, feedback: delaySpec.feedback, wet: 1 })
-  const delayLow = new Tone.Filter({ type: 'lowpass', frequency: delaySpec.lowpass })
-  returns.delay = new Tone.Channel({ ...STEREO, volume: delaySpec.volume })
-  gates.returns.delay = createGate()
-  delayIn.chain(delayHigh, delay, delayLow, returns.delay, gates.returns.delay, master)
+  Object.entries(returnSpecs).forEach(([name, spec]) => {
+    const input = new Tone.Channel({ ...STEREO })
+    const chain = buildChain(spec.chain)
+    returns[name] = new Tone.Channel({ ...STEREO, volume: spec.volume ?? 0 })
+    gates.returns[name] = createGate()
+    connectChain(input, chain, returns[name])
+    returns[name].chain(gates.returns[name], master)
+    sendInputs[name] = input
+    returnChains[name] = chain
+    attachMeter(name, gates.returns[name])
 
-  const reverbSpec = { roomSize: 0.8, dampening: 3000, volume: -8, ...sendsSpec.reverb }
-  const reverbIn = new Tone.Channel({ ...STEREO })
-  const reverbHigh = new Tone.Filter({ type: 'highpass', frequency: 250 })
-  const reverb = new Tone.Freeverb({ roomSize: reverbSpec.roomSize, dampening: reverbSpec.dampening, wet: 1 })
-  returns.reverb = new Tone.Channel({ ...STEREO, volume: reverbSpec.volume })
-  gates.returns.reverb = createGate()
-  reverbIn.chain(reverbHigh, reverb, returns.reverb, gates.returns.reverb, master)
-
-  // Входы эффектов — сюда приходят отправки каналов
-  const sendInputs = { delay: delayIn, reverb: reverbIn }
-
-  attachMeter('delay', gates.returns.delay)
-  attachMeter('reverb', gates.returns.reverb)
+    const params = {
+      // Уровень возврата 0…1: 0.5 — громкость из патча, ±6 дБ на ±0.25
+      level: {
+        min: 0,
+        max: 1,
+        value: 0.5,
+        apply: (v, time) =>
+          returns[name].volume.linearRampToValueAtTime((spec.volume ?? 0) + 20 * Math.log10(Math.max(v * 2, 0.001)), time)
+      }
+    }
+    chain.forEach(({ entry, effect }) => {
+      const descriptor = effectTypes[entry.type]
+      const values = effectValues(entry)
+      Object.entries(descriptor.params).forEach(([param, def]) => {
+        params[exposedName(entry, param)] = {
+          min: def.min,
+          max: def.max,
+          curve: def.curve ?? 'linear',
+          value: values[param],
+          apply: effect.apply[param]
+        }
+      })
+    })
+    returnParams[name] = params
+  })
 
   const channels = {}
   // Уровни отправок каждого канала (дБ) — для полос каналов на стене
@@ -160,35 +192,6 @@ function createMixer(mix = {}) {
     })
   }
 
-  // Модулируемые параметры send-эффектов (регистрируются как 'send.*')
-  const params = {
-    // Уровень возврата задержки 0…1
-    delay: {
-      min: 0,
-      max: 1,
-      value: 0.5,
-      apply: (v, time) => returns.delay.volume.linearRampToValueAtTime(delaySpec.volume + 20 * Math.log10(Math.max(v * 2, 0.001)), time)
-    },
-    delayFeedback: {
-      min: 0,
-      max: 0.8,
-      value: delaySpec.feedback,
-      apply: (v, time) => delay.feedback.linearRampToValueAtTime(v, time)
-    },
-    reverbSize: {
-      min: 0.5,
-      max: 0.97,
-      value: reverbSpec.roomSize,
-      apply: (v, time) => reverb.roomSize.linearRampToValueAtTime(v, time)
-    },
-    reverb: {
-      min: 0,
-      max: 1,
-      value: 0.5,
-      apply: (v, time) => returns.reverb.volume.linearRampToValueAtTime(reverbSpec.volume + 20 * Math.log10(Math.max(v * 2, 0.001)), time)
-    }
-  }
-
   function setMute(voiceId, muted) {
     gates.channels[voiceId].setMuted(muted)
   }
@@ -201,27 +204,35 @@ function createMixer(mix = {}) {
     return meter.getValue()
   }
 
-  // Возврат send-эффекта сейчас: уровень, громкость возврата (её двигает
-  // модуляция), громкость из патча, mute и живые параметры эффекта
+  // Возврат сейчас: уровень, громкость возврата (её двигает модуляция),
+  // громкость из патча, mute, текущие значения параметров цепочки и сводка
   function returnState(name) {
     const channel = returns[name]
     if (!channel) return null
-    const state = {
+    const values = {}
+    returnChains[name].forEach(({ entry, effect }) => {
+      Object.entries(effect.read).forEach(([param, read]) => (values[exposedName(entry, param)] = read()))
+    })
+    return {
       level: levelOf(name),
       volume: channel.volume.value,
-      author: name === 'delay' ? delaySpec.volume : reverbSpec.volume,
-      muted: gates.returns[name].muted
+      author: returnSpecs[name].volume ?? 0,
+      muted: gates.returns[name].muted,
+      values,
+      summary: returnChains[name]
+        .map(({ entry }) => effectTypes[entry.type].summary?.(effectValues(entry)))
+        .filter(Boolean)
+        .join(' · ')
     }
-    if (name === 'delay') {
-      state.feedback = delay.feedback.value
-      state.time = delaySpec.time
-      state.highpass = delaySpec.highpass
-      state.lowpass = delaySpec.lowpass
-    } else {
-      state.roomSize = reverb.roomSize.value
-      state.dampening = reverbSpec.dampening
-    }
-    return state
+  }
+
+  // Звенья мастера для плитки Выход: тип, сводка, поджатие сейчас
+  function masterState() {
+    return masterChain.map(({ entry, effect }) => ({
+      type: entry.type,
+      summary: effectTypes[entry.type].summary?.(effectValues(entry)) ?? '',
+      reduction: effect.reduction ? effect.reduction() : null
+    }))
   }
 
   function setReturnMute(name, muted) {
@@ -260,13 +271,12 @@ function createMixer(mix = {}) {
 
   return {
     master,
-    compressor,
-    limiter,
     buses,
     channels,
     returns,
+    returnNames: Object.keys(returnSpecs),
+    returnParams,
     duckers,
-    params,
     sidechainSource: sidechain?.source ?? null,
     createChannel,
     duck,
@@ -278,6 +288,7 @@ function createMixer(mix = {}) {
     busState,
     setBusMute,
     returnState,
+    masterState,
     setReturnMute
   }
 }

@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
 import { Id, NoteName, Db, Pan, Unit, unknownType } from './primitives.ts'
+import { Effect } from './effects.ts'
 import { voiceTypes } from '../types/voices/index.js'
 import type { VoiceDescriptor, ParamSpec } from '../types/define.ts'
 
@@ -71,32 +72,19 @@ export const Trigger = z.strictObject({
     .optional()
 })
 
-const Delay = z.strictObject({
-  // Время в нотации Tone: '8n.', '16n'
-  time: z.string(),
-  feedback: z.number().min(0).max(0.95),
-  highpass: z.number().positive(),
-  lowpass: z.number().positive(),
-  volume: Db
-})
-
-const Reverb = z.strictObject({
-  roomSize: Unit,
-  dampening: z.number().positive(),
-  volume: Db
+// Возврат эффекта: голоса отправляют в него сигнал (channel.sends)
+const Return = z.strictObject({
+  // Громкость возврата, дБ
+  volume: Db.optional(),
+  // Звенья эффектов по порядку
+  chain: z.array(Effect).min(1),
+  // Какие параметры показать ручками на плитке (имена снаружи цепочки)
+  knobs: z.array(z.string()).max(3).optional()
 })
 
 export const Mix = z.strictObject({
-  buses: z.record(Id, z.strictObject({ volume: Db.optional() })),
-  // Send-эффекты (пока ровно эти два; этап 3 — любые цепочки эффектов)
-  sends: z
-    .strictObject({
-      delay: Delay.optional(),
-      reverb: Reverb.optional()
-    })
-    .optional(),
-  // Авторские значения модулируемых параметров эффектов ('send.*')
-  sendParams: z.record(z.string(), z.number()).optional(),
+  buses: z.record(Id, z.strictObject({ volume: Db.optional(), chain: z.array(Effect).optional() })),
+  returns: z.record(Id, Return).optional(),
   // Шины, которые приседают от удара голоса-источника
   sidechain: z
     .strictObject({
@@ -109,18 +97,8 @@ export const Mix = z.strictObject({
   master: z
     .strictObject({
       volume: Db.optional(),
-      compressor: z
-        .strictObject({
-          threshold: Db,
-          ratio: z.number().min(1),
-          attack: z.number().positive(),
-          release: z.number().positive(),
-          knee: z.number().min(0)
-        })
-        .partial()
-        .optional(),
-      // Порог лимитера, дБ
-      limiter: Db.optional()
+      // Обычно компрессор и лимитер
+      chain: z.array(Effect).optional()
     })
     .optional()
 })

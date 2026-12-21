@@ -1,6 +1,7 @@
 import React from 'react'
 
 import { shapes } from '../../types/modulators/lfo.js'
+import { effectTypes, effectValues, returnParams } from '../../types/effects/index.js'
 
 // Статичная разметка плиток. Всё, что движется, обновляет цикл кадров
 // в Wall.jsx через data-атрибуты и CSS-переменные — React здесь не участвует.
@@ -374,7 +375,7 @@ function faderPosition(db) {
 
 // Полоса канала голоса: уровень, фейдер (метка автора и текущая громкость
 // после дирижёра), панорама, отправки, состояние и кнопка mute
-function ChannelTile({ spec, onMute }) {
+function ChannelTile({ spec, returns = [], onMute }) {
   const author = spec.channel?.volume ?? 0
   const sends = spec.channel?.sends ?? {}
 
@@ -401,14 +402,14 @@ function ChannelTile({ spec, onMute }) {
         <div className="Chan__panDot" data-el="pan" />
       </div>
       <div className="Chan__sends">
-        {['delay', 'reverb'].map((name) => (
+        {returns.map((name) => (
           <div
             key={name}
             className={`Chan__send ${sends[name] === undefined ? 'is-off' : ''}`}
             title={sends[name] === undefined ? `${name}: нет отправки` : `${name} ${sends[name]} дБ`}
             style={{ '--v': sends[name] === undefined ? 0 : faderPosition(sends[name]) }}
           >
-            <span>{name === 'delay' ? 'd' : 'r'}</span>
+            <span>{name[0]}</span>
             <i />
           </div>
         ))}
@@ -464,16 +465,19 @@ function BusTile({ id, spec, sidechain, onMute }) {
   )
 }
 
-// Возврат send-эффекта: сверху полоса как у шины (громкость возврата,
-// уровень, фейдер с меткой из патча), снизу — ручки эффекта, как ручки
-// параметров на плитках голосов. Задержка: обратная связь и срез верхов;
-// реверб: размер комнаты и демпфирование. Ручки показывают живое значение.
-const RETURN_KNOBS = {
-  delay: ['fb', 'lp'],
-  reverb: ['size', 'damp']
+// Возврат эффекта: сверху полоса как у шины (громкость возврата, уровень,
+// фейдер с меткой из патча), снизу — ручки параметров цепочки, как ручки на
+// плитках голосов. Какие ручки — knobs возврата в патче (по умолчанию первые
+// два параметра цепочки), подписи — из описаний эффектов.
+function returnKnobs(spec) {
+  const params = returnParams(spec)
+  const names = spec.knobs ?? Object.keys(params).filter((name) => name !== 'level').slice(0, 2)
+  return names.map((name) => ({ name, ...params[name] }))
 }
 
-function ReturnTile({ name, author, onMute }) {
+function ReturnTile({ name, spec, onMute }) {
+  const author = spec.volume ?? 0
+
   return (
     <>
       <div className="Chan__name Chan__name--two">
@@ -497,13 +501,13 @@ function ReturnTile({ name, author, onMute }) {
         </div>
       </div>
       <div className="Voice__params Ret__knobs">
-        {RETURN_KNOBS[name].map((label, i) => (
-          <div className="Knob" key={label} data-el={`title-${i}`}>
+        {returnKnobs(spec).map((knob, i) => (
+          <div className="Knob" key={knob.name} data-el={`title-${i}`} title={knob.describe}>
             <svg viewBox="-12 -12 24 24">
               <circle className="Knob__track" r="9" pathLength="100" />
               <circle className="Knob__value" r="9" pathLength="100" data-el={`knob-${i}`} />
             </svg>
-            <span>{label}</span>
+            <span>{knob.label}</span>
           </div>
         ))}
       </div>
@@ -531,10 +535,10 @@ function SendTile({ name, meta, param }) {
   )
 }
 
-// Выход: уровень, а справа — цепочка мастера: компрессор и лимитер.
-// У каждого — настройки и полоска «насколько сейчас поджимает» (дБ)
+// Выход: уровень, а справа — звенья цепочки мастера (из патча). У звена со
+// сжатием (компрессор, лимитер) — полоска «насколько сейчас поджимает», дБ
 function MasterTile({ master = {} }) {
-  const comp = master.compressor ?? {}
+  const chain = master.chain ?? []
 
   return (
     <>
@@ -547,44 +551,40 @@ function MasterTile({ master = {} }) {
           −∞
         </div>
         <div className="Master__chain">
-          <div className="Dyn">
-            <div className="Dyn__head">
-              <b>comp</b>
-              <span data-el="comp-gr">0.0 dB</span>
-            </div>
-            <div className="Dyn__bar">
-              <i data-el="comp-bar" />
-            </div>
-            <div className="Dyn__params">
-              {comp.threshold ?? -14} dB · {comp.ratio ?? 2.5}:1 · {Math.round((comp.attack ?? 0.01) * 1000)}/{Math.round((comp.release ?? 0.15) * 1000)} ms
-            </div>
-          </div>
-          <div className="Dyn">
-            <div className="Dyn__head">
-              <b>limit</b>
-              <span data-el="limit-gr">0.0 dB</span>
-            </div>
-            <div className="Dyn__bar">
-              <i data-el="limit-bar" />
-            </div>
-            <div className="Dyn__params">{master.limiter ?? -1} dB</div>
-          </div>
+          {chain.map((entry, i) => {
+            const descriptor = effectTypes[entry.type]
+            return (
+              <div className="Dyn" key={i} data-dyn={i} title={descriptor?.describe}>
+                <div className="Dyn__head">
+                  <b>{entry.id ?? descriptor?.short ?? entry.type}</b>
+                  <span data-dyn-gr>0.0 dB</span>
+                </div>
+                <div className="Dyn__bar">
+                  <i data-dyn-bar />
+                </div>
+                <div className="Dyn__params">{descriptor?.summary?.(effectValues(entry)) ?? ''}</div>
+              </div>
+            )
+          })}
         </div>
       </div>
-      <div className="Tile__foot">громкость {master.volume ?? 0} dB → comp → limit</div>
+      <div className="Tile__foot">
+        громкость {master.volume ?? 0} dB{chain.map((entry) => ` → ${entry.id ?? effectTypes[entry.type]?.short ?? entry.type}`).join('')}
+      </div>
     </>
   )
 }
 
 function SystemTile({ id, engine, buses, onMute }) {
+  // Возврат эффекта — любое имя из mix.returns
+  const returnSpec = engine.patch.mix?.returns?.[id]
+  if (returnSpec) return <ReturnTile name={id} spec={returnSpec} onMute={onMute} />
+
   switch (id) {
     case 'clock':
       return <ClockTile bpm={engine.patch.meta.bpm} />
     case 'form':
       return <FormTile />
-    case 'delay':
-    case 'reverb':
-      return <ReturnTile name={id} author={engine.patch.mix?.sends?.[id]?.volume ?? 0} onMute={onMute} />
     case 'master':
       return <MasterTile master={engine.patch.mix?.master} />
     default:
@@ -592,4 +592,4 @@ function SystemTile({ id, engine, buses, onMute }) {
   }
 }
 
-export { ModTile, VoiceTile, SystemTile, ChannelTile, BusTile, ConductorTile, faderPosition }
+export { ModTile, VoiceTile, SystemTile, ChannelTile, BusTile, ConductorTile, faderPosition, returnKnobs }

@@ -14,6 +14,8 @@ export type ParamSpec = {
   default: number
   // Что это словами — для справочника и подсказок
   describe?: string
+  // Короткая подпись ручки на стене (fb, size)
+  short?: string
 }
 
 // Как применить значение параметра к узлам звука в момент time
@@ -64,5 +66,34 @@ export type ModulatorDescriptor = {
 }
 
 export function defineModulator<T extends ModulatorDescriptor>(descriptor: T): T {
+  return descriptor
+}
+
+// Эффект: звено цепочки возврата, шины или мастера. Обёртка над узлом Tone.js
+export type EffectInstance = {
+  // Узел, через который идёт сигнал (вход и выход)
+  node: any
+  apply: Record<string, ApplyParam>
+  // Текущие значения параметров — для ручек на стене
+  read: Record<string, () => number>
+  // Насколько эффект сейчас поджимает сигнал, дБ (компрессор, лимитер)
+  reduction?: () => number
+}
+
+export type EffectDescriptor = {
+  type: string
+  // Короткая подпись на стене (comp, limit)
+  short?: string
+  describe: string
+  // Модулируемые параметры в реальных единицах
+  params: Record<string, ParamSpec>
+  // Немодулируемые настройки (вид фильтра, время задержки нотой)
+  options?: z.ZodRawShape
+  // Короткая сводка настроек для плитки: «3/16 · fb 0.38»
+  summary?(values: Record<string, any>): string
+  create(spec: Record<string, any>): EffectInstance
+}
+
+export function defineEffect<T extends EffectDescriptor>(descriptor: T): T {
   return descriptor
 }

@@ -1,7 +1,8 @@
 import React, { PureComponent } from 'react'
 
 import { buildGeometry } from './geometry.js'
-import { ModTile, VoiceTile, SystemTile, ChannelTile, BusTile, ConductorTile, faderPosition } from './Tiles.jsx'
+import { ModTile, VoiceTile, SystemTile, ChannelTile, BusTile, ConductorTile, faderPosition, returnKnobs } from './Tiles.jsx'
+import { normalize } from '../../engine/params.js'
 import { euclidHit } from '../../types/modulators/euclid.js'
 import { quantize, midiToNote } from '../../engine/music.js'
 import SequencerTile from './Sequencer.jsx'
@@ -73,6 +74,11 @@ export default class Wall extends PureComponent {
     })
 
     this.buses = Object.keys(engine.patch.mix?.buses ?? {})
+
+    // Ручки возвратов: какие параметры цепочки и их диапазоны
+    this.returnKnobs = Object.fromEntries(
+      Object.entries(engine.patch.mix?.returns ?? {}).map(([name, spec]) => [name, returnKnobs(spec)])
+    )
 
     // Триггеры с нотой: модулятор-источник ноты и лад — чтобы показать ноту
     // на плитке источника (Turing) и на плитке голоса после удара (Дерево)
@@ -187,10 +193,10 @@ export default class Wall extends PureComponent {
         muteButton: pick('mute'),
         knobTitles: [pick('title-0'), pick('title-1')].filter(Boolean),
         foot: pick('foot'),
-        compGr: pick('comp-gr'),
-        compBar: pick('comp-bar'),
-        limitGr: pick('limit-gr'),
-        limitBar: pick('limit-bar'),
+        dyns: [...el.querySelectorAll('[data-dyn]')].map((dyn) => ({
+          gr: dyn.querySelector('[data-dyn-gr]'),
+          bar: dyn.querySelector('[data-dyn-bar]')
+        })),
         beats: [...el.querySelectorAll('[data-beat]')],
         cursor: pick('cursor'),
         meters: Object.fromEntries([...el.querySelectorAll('[data-meter]')].map((m) => [m.dataset.meter, m])),
@@ -523,8 +529,8 @@ export default class Wall extends PureComponent {
       }
     })
 
-    // Возвраты: полоса (уровень, фейдер возврата) и круг эффекта
-    ;['delay', 'reverb'].forEach((name) => {
+    // Возвраты: полоса (уровень, фейдер возврата) и ручки цепочки
+    engine.mixer.returnNames.forEach((name) => {
       const view = tiles[`sys:${name}`]
       const state = engine.mixer.returnState(name)
       if (!view || !state) return
@@ -536,20 +542,12 @@ export default class Wall extends PureComponent {
       view.el.dataset.state = state.muted ? 'off' : 'on'
       view.muteButton?.classList.toggle('is-on', state.muted)
 
-      // Ручки эффекта: доля диапазона и подсказка с точным значением
-      const logNorm = (hz, low, high) => Math.log(hz / low) / Math.log(high / low)
-      const knobs =
-        name === 'delay'
-          ? [
-              [state.feedback / 0.8, `обратная связь ${state.feedback.toFixed(2)} · время ${state.time}`],
-              [logNorm(state.lowpass, 500, 12000), `срез верхов ${state.lowpass} Гц · срез низов ${state.highpass} Гц`]
-            ]
-          : [
-              [(state.roomSize - 0.5) / 0.47, `размер комнаты ${state.roomSize.toFixed(2)}`],
-              [logNorm(state.dampening, 500, 12000), `демпфирование ${state.dampening} Гц`]
-            ]
-      knobs.forEach(([norm, title], i) => {
-        if (view.knobs[i]) view.knobs[i].style.strokeDashoffset = 100 - Math.min(1, Math.max(0, norm)) * 100
+      // Ручки цепочки: доля диапазона и подсказка с точным значением
+      this.returnKnobs[name].forEach((knob, i) => {
+        const value = knob.name === 'level' ? 0.5 : state.values[knob.name]
+        if (value === undefined) return
+        if (view.knobs[i]) view.knobs[i].style.strokeDashoffset = 100 - normalize(value, knob) * 100
+        const title = `${knob.describe ?? knob.name}: ${Number(value.toFixed(2))} · ${state.summary}`
         if (view.knobTitles[i] && view.knobTitles[i].title !== title) view.knobTitles[i].title = title
       })
     })
@@ -560,15 +558,19 @@ export default class Wall extends PureComponent {
       master.meters.master.style.setProperty('--v', dbToNorm(level).toFixed(3))
       master.value.textContent = Number.isFinite(level) ? `${level.toFixed(1)} dB` : '−∞'
 
-      // Насколько поджимают компрессор и лимитер (дБ, полоска до −6 дБ)
-      ;[
-        [engine.mixer.compressor.reduction, master.compGr, master.compBar],
-        [engine.mixer.limiter.reduction, master.limitGr, master.limitBar]
-      ].forEach(([reduction, text, bar]) => {
+      // Насколько поджимают звенья мастера (дБ, полоска до −6 дБ);
+      // у звеньев без сжатия — прочерк
+      engine.mixer.masterState().forEach(({ reduction }, i) => {
+        const dyn = master.dyns[i]
+        if (!dyn) return
+        if (reduction === null) {
+          if (dyn.gr) dyn.gr.textContent = '—'
+          return
+        }
         const raw = Number.isFinite(reduction) ? Math.min(0, reduction) : 0
         const db = raw > -0.05 ? 0 : raw
-        if (text) text.textContent = `${db.toFixed(1)} dB`
-        if (bar) bar.style.width = `${Math.min(100, (-db / 6) * 100).toFixed(1)}%`
+        if (dyn.gr) dyn.gr.textContent = `${db.toFixed(1)} dB`
+        if (dyn.bar) dyn.bar.style.width = `${Math.min(100, (-db / 6) * 100).toFixed(1)}%`
       })
     }
   }
@@ -585,6 +587,7 @@ export default class Wall extends PureComponent {
       `Tile--${kind}`,
       kind === 'mod' ? `Tile--${spec.type}` : '',
       kind === 'system' ? `Tile--${id}` : '',
+      kind === 'system' && engine.patch.mix?.returns?.[id] ? 'Tile--return' : '',
       id === 'breath' && kind === 'mod' ? 'Tile--breath' : '',
       touchable ? 'is-touchable' : '',
       playable ? 'is-playable' : '',
@@ -619,7 +622,7 @@ export default class Wall extends PureComponent {
         />
       )
     } else if (kind === 'channel') {
-      content = <ChannelTile spec={spec} onMute={() => this.toggleMute(id)} />
+      content = <ChannelTile spec={spec} returns={engine.mixer.returnNames} onMute={() => this.toggleMute(id)} />
     } else if (kind === 'bus') {
       content = <BusTile id={id} spec={spec} sidechain={engine.patch.mix?.sidechain} onMute={() => this.toggleBusMute(id)} />
     } else if (kind === 'mod') {

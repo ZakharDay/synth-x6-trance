@@ -47,6 +47,8 @@ function buildGeometry(engine, open = []) {
   const width = layout.cols * cw + (layout.cols - 1) * gap
   const modIds = new Set(patch.modulators.map((m) => m.id))
   const busIds = Object.keys(patch.mix?.buses ?? {})
+  // Возвраты эффектов (mix.returns) — их плитки в layout.system по имени
+  const returnIds = Object.keys(patch.mix?.returns ?? {})
 
   const tiles = {}
 
@@ -155,7 +157,7 @@ function buildGeometry(engine, open = []) {
   function targetTile(path) {
     const [owner, param] = path.split('.')
     if (modIds.has(owner)) return `mod:${owner}`
-    if (owner === 'send') return param.startsWith('reverb') ? 'sys:reverb' : 'sys:delay'
+    if (returnIds.includes(owner)) return `sys:${owner}`
     return `voice:${owner}`
   }
 
@@ -200,7 +202,7 @@ function buildGeometry(engine, open = []) {
     })
   }
 
-  ;['delay', 'reverb'].forEach((name) => {
+  returnIds.forEach((name) => {
     if (tiles[`sys:${name}`] && tiles['sys:master']) {
       wires.push({ id: `ret-${name}`, kind: 'audio', from: `sys:${name}`, to: 'sys:master', out: 'out', in: name, source: `bus:${name}`, label: `${name} → master` })
     }
@@ -341,7 +343,7 @@ function buildGeometry(engine, open = []) {
   // Входы шин и master — в порядке шин, чтобы кабели не перекрещивались
   const busOrder = (name) => {
     const index = busIds.indexOf(name)
-    return index < 0 ? busIds.length + ['delay', 'reverb'].indexOf(name) : index
+    return index < 0 ? busIds.length + returnIds.indexOf(name) : index
   }
 
   Object.values(tiles).forEach((tile) => {

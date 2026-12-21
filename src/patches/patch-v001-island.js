@@ -9,7 +9,7 @@
 // Модуляторы выдают 0…1. Связь (route) прибавляет к цели
 //   mode 'bi'  (по умолчанию): amount × (значение × 2 − 1), то есть ±amount
 //   mode 'uni':                amount × значение, то есть 0…amount
-// Цели вида 'голос.параметр' (или 'модулятор.параметр', 'send.параметр').
+// Цели вида 'голос.параметр' (или 'модулятор.параметр', 'возврат.параметр').
 
 export default {
   meta: {
@@ -172,10 +172,10 @@ export default {
     { from: 'pendulum', to: 'acid.pan', amount: 0.3 },
     { from: 'pendulum', to: 'hats.pan', amount: -0.25 },
     { from: 'wave', to: 'arp.cutoff', amount: 0.3 },
-    { from: 'wave', to: 'send.delay', amount: 0.2 },
+    { from: 'wave', to: 'delay.level', amount: 0.2 },
     { from: 'drift', to: 'pad.detune', amount: 0.3 },
     { from: 'drift', to: 'pad.width', amount: 0.25 },
-    { from: 'drift', to: 'send.reverbSize', amount: 0.2 },
+    { from: 'drift', to: 'reverb.roomSize', amount: 0.2 },
     // Лид: в Пике (высокая энергия) фильтр раскрыт, в Брейке закрыт;
     // LFO 13 тактов медленно гуляет срезом, Плавный рандом меняет перегруз
     { from: 'breath', to: 'lead.cutoff', amount: 0.25 },
@@ -499,10 +499,29 @@ export default {
       nature: { volume: 0 },
       fx: { volume: 0 }
     },
-    // Send-эффекты: задержка 3/16 (пунктирная восьмая) и реверб
-    sends: {
-      delay: { time: '8n.', feedback: 0.38, highpass: 300, lowpass: 3500, volume: -2 },
-      reverb: { roomSize: 0.82, dampening: 3000, volume: -8 }
+    // Возвраты эффектов: голоса отправляют в них сигнал (channel.sends).
+    // chain — звенья эффектов по порядку (src/types/effects), knobs — ручки
+    // на плитке. Модуляция — по имени возврата: delay.level, reverb.roomSize
+    returns: {
+      // Задержка 3/16 (пунктирная восьмая): срез низов → пинг-понг → срез верхов
+      delay: {
+        volume: -2,
+        chain: [
+          { type: 'filter', id: 'hp', mode: 'highpass', frequency: 300 },
+          { type: 'pingPongDelay', time: '8n.', feedback: 0.38 },
+          { type: 'filter', id: 'lp', mode: 'lowpass', frequency: 3500 }
+        ],
+        knobs: ['feedback', 'lpFrequency']
+      },
+      // Реверб: срез низов, чтобы не мутил бас → Freeverb
+      reverb: {
+        volume: -8,
+        chain: [
+          { type: 'filter', mode: 'highpass', frequency: 250 },
+          { type: 'freeverb', roomSize: 0.82, dampening: 3000 }
+        ],
+        knobs: ['roomSize', 'dampening']
+      }
     },
     // Музыкальная шина приседает от каждой бочки — мягко и коротко,
     // чтобы не было «качелей» в низах
@@ -510,10 +529,12 @@ export default {
     master: {
       // Запас до 0 dBFS: компрессор почти не работает, пики ловит лимитер
       volume: -2,
-      // Мягкая «склейка»: высокий порог, малое отношение и медленная атака,
-      // чтобы компрессор не приседал весь микс (и бас) на каждой бочке
-      compressor: { threshold: -6, ratio: 1.6, attack: 0.04, release: 0.35, knee: 10 },
-      limiter: -1
+      chain: [
+        // Мягкая «склейка»: высокий порог, малое отношение и медленная атака,
+        // чтобы компрессор не приседал весь микс (и бас) на каждой бочке
+        { type: 'compressor', threshold: -6, ratio: 1.6, attack: 0.04, release: 0.35, knee: 10 },
+        { type: 'limiter', threshold: -1 }
+      ]
     }
   },
 

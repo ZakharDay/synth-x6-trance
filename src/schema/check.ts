@@ -1,5 +1,6 @@
 import { MODULATOR_PARAMS } from './modulators.ts'
 import { VOICE_LANES, VOICE_PARAMS } from './sound.ts'
+import { EFFECT_PARAMS } from './effects.ts'
 import { patternLength, compactSteps, splitTokens } from './grooves.ts'
 import type { PatchData } from './patch.ts'
 
@@ -63,7 +64,19 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
   const voices = new Map(Object.entries(patch.voices as unknown as Record<string, VoiceSpec>))
   const phases = new Map(patch.structure.phases.map((p) => [p.id, p]))
   const buses = new Set(Object.keys(patch.mix.buses))
-  const sends = new Set(Object.keys(patch.mix.sends ?? {}))
+  const returnSpecs = (patch.mix.returns ?? {}) as Record<string, { chain: { type: string; id?: string }[]; knobs?: string[] }>
+  const sends = new Set(Object.keys(returnSpecs))
+
+  // Параметры возврата снаружи цепочки: level + параметры звеньев
+  // (у звена с id — id + Param)
+  const exposed = (entry: { type: string; id?: string }, param: string) =>
+    entry.id ? `${entry.id}${param[0]!.toUpperCase()}${param.slice(1)}` : param
+  const returnParams = new Map<string, string[]>()
+  Object.entries(returnSpecs).forEach(([name, spec]) => {
+    const names = ['level']
+    spec.chain.forEach((entry) => (EFFECT_PARAMS[entry.type] ?? []).forEach((param) => names.push(exposed(entry, param))))
+    returnParams.set(name, names)
+  })
 
   // Ссылка на модулятор
   const needModulator = (path: string, id: string) => {
@@ -88,8 +101,7 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
     }
   }
 
-  // Цель связи или касания: модулятор.параметр, голос.параметр, send.параметр
-  const SEND_PARAMS = ['delay', 'delayFeedback', 'reverbSize', 'reverb']
+  // Цель связи или касания: модулятор.параметр, голос.параметр, возврат.параметр
   const needParamPath = (path: string, target: string) => {
     const [owner, param] = target.split('.') as [string, string]
     const modulator = modulators.get(owner)
@@ -100,13 +112,14 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
       }
       return
     }
-    if (owner === 'send') {
-      if (!SEND_PARAMS.includes(param)) error(path, `у эффектов нет параметра «${param}».${suggest(param, SEND_PARAMS)}${list(SEND_PARAMS)}`)
+    const ownParams = returnParams.get(owner)
+    if (ownParams) {
+      if (!ownParams.includes(param)) error(path, `у возврата «${owner}» нет параметра «${param}».${suggest(param, ownParams)}${list(ownParams)}`)
       return
     }
     const voice = voices.get(owner)
     if (!voice) {
-      error(path, `«${owner}» — не модулятор, не голос и не send.${suggest(owner, [...modulators.keys(), ...voices.keys(), 'send'])}`)
+      error(path, `«${owner}» — не модулятор, не голос и не возврат.${suggest(owner, [...modulators.keys(), ...voices.keys(), ...sends])}`)
       return
     }
     const known = Object.keys(VOICE_PARAMS[voice.type] ?? {})
@@ -151,6 +164,30 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
     }
     Object.keys(voice.channel.sends ?? {}).forEach((name) => {
       if (!sends.has(name)) error(`voices.${id}.channel.sends.${name}`, `нет эффекта «${name}».${list(sends)}`)
+    })
+  })
+
+  // Возвраты: имена не совпадают с голосами и модуляторами (иначе пути
+  // «имя.параметр» двусмысленны), параметры цепочки не повторяются,
+  // ручки ссылаются на существующие параметры
+  Object.entries(returnSpecs).forEach(([name, spec]) => {
+    const path = `mix.returns.${name}`
+    if (voices.has(name) || modulators.has(name) || name === 'master' || name === 'conductor') {
+      error(path, `имя возврата «${name}» уже занято голосом, модулятором или частью прибора`)
+    }
+    const seenParams = new Map<string, number>()
+    spec.chain.forEach((entry, i) => {
+      ;(EFFECT_PARAMS[entry.type] ?? []).forEach((param) => {
+        const outside = exposed(entry, param)
+        if (seenParams.has(outside)) {
+          error(`${path}.chain[${i}]`, `в цепочке два параметра «${outside}» (звенья ${seenParams.get(outside)} и ${i}) — задайте звеньям id, например { id: 'lp', … } → lpFrequency`)
+        }
+        seenParams.set(outside, i)
+      })
+    })
+    const known = returnParams.get(name) ?? []
+    ;(spec.knobs ?? []).forEach((knob, i) => {
+      if (!known.includes(knob)) error(`${path}.knobs[${i}]`, `нет параметра «${knob}».${suggest(knob, known)}${list(known)}`)
     })
   })
 

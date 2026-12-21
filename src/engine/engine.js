@@ -103,8 +103,9 @@ function createEngine(patch, options = {}) {
     voices[id] = voice
   })
 
-  // Параметры send-эффектов доступны модуляции как 'send.*'
-  registerVoiceParams(params, 'send', mixer.params, patch.mix?.sendParams)
+  // Параметры возвратов эффектов доступны модуляции по имени возврата:
+  // delay.level, delay.feedback, reverb.roomSize…
+  Object.entries(mixer.returnParams).forEach(([name, defs]) => registerVoiceParams(params, name, defs))
 
   // Sidechain: удар источника (бочки) приседает музыкальные шины
   const sidechainSource = voices[mixer.sidechainSource]
