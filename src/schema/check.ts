@@ -18,6 +18,7 @@ type VoiceSpec = {
   type: string
   channel: { bus: string; sends?: Record<string, number> }
   params?: Record<string, number>
+  ui?: { knobs?: string[] }
 }
 
 // Ближайшее похожее имя — для подсказки при опечатке
@@ -158,6 +159,9 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
       if (!known.includes(param)) {
         error(`voices.${id}.params.${param}`, `у типа ${voice.type} нет параметра «${param}».${suggest(param, known)}${list(known)}`)
       }
+    })
+    ;(voice.ui?.knobs ?? []).forEach((knob, i) => {
+      if (!known.includes(knob)) error(`voices.${id}.ui.knobs[${i}]`, `у типа ${voice.type} нет параметра «${knob}».${suggest(knob, known)}${list(known)}`)
     })
     if (!buses.has(voice.channel.bus)) {
       error(`voices.${id}.channel.bus`, `нет шины «${voice.channel.bus}».${suggest(voice.channel.bus, buses)}${list(buses)}`)

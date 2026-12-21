@@ -444,7 +444,8 @@ function createEngine(patch, options = {}) {
     params,
     mixer,
     sequencer,
-    voices: Object.keys(voices).map((id) => ({ id, spec: patch.voices[id] })),
+    // Голоса для интерфейса: спецификация и свойства из описания типа
+    voices: Object.keys(voices).map((id) => ({ id, spec: patch.voices[id], lanes: voices[id].lanes ?? null, continuous: voices[id].continuous })),
     modulators: modulators.map(({ id, spec }) => ({ id, spec })),
     targetPaths,
     start,

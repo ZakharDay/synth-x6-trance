@@ -34,6 +34,10 @@ export type VoiceDescriptor = {
   type: string
   describe: string
   params: Record<string, ParamSpec>
+  // Подсказки стене: какие ручки показать на плитке, какие строки высоты
+  // в секвенсоре (сдвиг от корня в полутонах, сверху вниз). Патч может
+  // переопределить их у голоса (voices.<id>.ui)
+  ui?: { knobs?: string[]; rows?: number[] }
   capabilities?: {
     // Дорожки внутри голоса (хэты: closed / open)
     lanes?: string[]
@@ -56,9 +60,20 @@ export type ModulatorParamSpec = {
   describe?: string
 }
 
+// Как модулятор рисуется на стене:
+//   phasor — круг с фазой и формой волны (glyph — форма из shapes или поле spec)
+//   hold   — фазор со ступенькой и подписью, что он выбирает (S&H)
+//   bits   — биты регистра (Turing)
+//   ring   — круг шагов (евклидов ритм)
+//   dice   — грань кубика, вспыхивает на событии
+export type ModulatorView = 'phasor' | 'hold' | 'bits' | 'ring' | 'dice'
+
 export type ModulatorDescriptor = {
   type: string
   describe: string
+  view: ModulatorView
+  // Форма значка фазора: имя формы или 'spec.shape' — взять из спецификации
+  glyph?: string
   // Поля спецификации модулятора в патче (кроме id, name, label, type)
   fields: z.ZodRawShape
   params: Record<string, ModulatorParamSpec>

@@ -1,5 +1,7 @@
 import React, { Component } from 'react'
 
+import { voiceTypes } from '../../types/voices/index.js'
+
 // Плитка секвенсора голоса: шаги текущей секвенции, курсор играющего шага,
 // правка кликом и копирование текста секвенций.
 //
@@ -18,7 +20,9 @@ import React, { Component } from 'react'
 // Правки живут до перезагрузки. «копировать» кладёт в буфер текст всех
 // редактируемых секвенций в записи патча — его можно перенести в патч.
 
-const BASS_ROWS = [12, 10, 7, 5, 3, 1, 0]
+// Строки высоты, если ни патч, ни описание типа их не задают: октава,
+// квинта, корень и все высоты, что встречаются в секвенции
+const DEFAULT_ROWS = [12, 7, 0]
 const VELOCITY_ROWS = [
   { label: 'X', velocity: 1 },
   { label: 'x', velocity: 0.75 },
@@ -113,6 +117,10 @@ export default class SequencerTile extends Component {
 
     const { engine, voice } = props
     this.sequences = engine.sequencer.sequences.filter((s) => s.voice === voice)
+
+    // Строки высоты (бас): из патча (voices.<id>.ui.rows) или описания типа
+    const voiceSpec = engine.patch.voices[voice]
+    this.pitchRows = voiceSpec?.ui?.rows ?? voiceTypes[voiceSpec?.type]?.ui?.rows ?? DEFAULT_ROWS
 
     // Вкладки: у мелодии — варианты, у остальных — секвенции по фазам
     this.views = []
@@ -360,8 +368,9 @@ export default class SequencerTile extends Component {
   renderStepGrid(sequence) {
     const { pattern } = sequence
     const isArp = !sequence.pitched
-    const extra = isArp ? [] : Object.values(pattern.notes).filter((n) => !BASS_ROWS.includes(n))
-    const rows = isArp ? VELOCITY_ROWS : [...new Set([...BASS_ROWS, ...extra])].sort((a, b) => b - a)
+    const base = this.pitchRows
+    const extra = isArp ? [] : Object.values(pattern.notes).filter((n) => !base.includes(n))
+    const rows = isArp ? VELOCITY_ROWS : [...new Set([...base, ...extra])].sort((a, b) => b - a)
     const length = pattern.length
 
     return this.renderBody(

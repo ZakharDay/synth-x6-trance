@@ -46,6 +46,8 @@ export { createSampleHold }
 
 export default defineModulator({
   type: 'sampleHold',
+  view: 'hold',
+  glyph: 'steps',
   describe: 'Sample & Hold: раз в interval тактов берёт значение источников и держит его до следующего раза.',
   fields: {
     // У каких модуляторов берёт значение (среднее)

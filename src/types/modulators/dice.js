@@ -54,6 +54,7 @@ export { createDice }
 
 export default defineModulator({
   type: 'dice',
+  view: 'dice',
   describe: 'Кубик: на каждом шаге с вероятностью chance выпадает событие и новое случайное значение.',
   fields: {
     stepsPerBar: z.number().int().positive(),

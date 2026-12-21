@@ -21,7 +21,8 @@ function layersOf(engine) {
     .map(([id]) => id)
 
   return order.flatMap((voice) => {
-    const lanes = engine.voices.find((v) => v.id === voice) && engine.patch.voices[voice]?.type === 'hats' ? ['closed', 'open'] : null
+    // Дорожки голоса — из описания его типа (у хэтов — closed / open)
+    const lanes = engine.voices.find((v) => v.id === voice)?.lanes
     return lanes ? lanes.map((lane) => ({ key: `${voice}.${lane}`, voice, lane })) : [{ key: voice, voice }]
   })
 }

@@ -8,6 +8,7 @@ import { quantize, midiToNote } from '../../engine/music.js'
 import SequencerTile from './Sequencer.jsx'
 import RollPanel from './RollPanel.jsx'
 import ConductorMap from './ConductorMap.jsx'
+import { voiceTypes } from '../../types/voices/index.js'
 
 // Патч на стене. Компактный блок плиток в центре чёрного экрана,
 // поверх — SVG-кабели по типам сигнала, под ним — полоса фаз.
@@ -65,13 +66,21 @@ export default class Wall extends PureComponent {
       if (tile.kind === 'voice' && events[tile.id]) this.playable[tile.key] = true
     })
 
-    // Ручки на плитках голосов: параметры со связями или касанием, не больше двух
+    // Ручки на плитках голосов: из патча (voices.<id>.ui.knobs), из описания
+    // типа (ui.knobs) или — по умолчанию — параметры со связями или касанием,
+    // не больше двух
     const knobPaths = [...engine.targetPaths]
     this.knobs = {}
 
-    Object.keys(engine.patch.voices).forEach((id) => {
-      this.knobs[id] = knobPaths.filter((path) => path.split('.')[0] === id).slice(0, 2)
+    Object.entries(engine.patch.voices).forEach(([id, spec]) => {
+      const chosen = spec.ui?.knobs ?? voiceTypes[spec.type]?.ui?.knobs
+      this.knobs[id] = chosen
+        ? chosen.map((name) => `${id}.${name}`).filter((path) => engine.params.has(path)).slice(0, 2)
+        : knobPaths.filter((path) => path.split('.')[0] === id).slice(0, 2)
     })
+
+    // Модулятор энергии дирижёра — его плитка рисуется кривой энергии
+    this.energySource = engine.patch.conductor?.energy?.source ?? null
 
     this.buses = Object.keys(engine.patch.mix?.buses ?? {})
 
@@ -339,7 +348,7 @@ export default class Wall extends PureComponent {
       el.style.setProperty('--v', value.toFixed(3))
       el.style.setProperty('--flash', flashes[id].toFixed(3))
 
-      if (id === 'breath') {
+      if (id === this.energySource && spec.type === 'lfo') {
         const x = (frame.phases[id] - (spec.phase ?? 0) + 1) % 1
         view.cursor.setAttribute('x1', (x * 100).toFixed(2))
         view.cursor.setAttribute('x2', (x * 100).toFixed(2))
@@ -352,7 +361,8 @@ export default class Wall extends PureComponent {
 
       const extra = frame.extras[id]
 
-      if (spec.type === 'audioLfo' && view.extra) {
+      // Модулятор отдаёт частоту (аудио-LFO) — пишем её на плитке
+      if (extra?.hz !== undefined && view.extra) {
         view.extra.textContent = `${extra.hz.toFixed(1)} Hz`
       }
 
@@ -451,7 +461,8 @@ export default class Wall extends PureComponent {
         const voice = engine.voices.find((v) => v.id === cable.source)
         const silent = form && !form.active.has(cable.source)
         signal = silent ? 0 : Math.max(0.15, 1 - engine.sinceHit(cable.source) / 0.2)
-        if (voice?.spec.type === 'ocean' || voice?.spec.type === 'cicadas') signal = silent ? 0 : 0.45
+        // Постоянный голос (океан, цикады) светится ровно, без ударов
+        if (voice?.continuous) signal = silent ? 0 : 0.45
       }
 
       el.style.setProperty('--sig', signal.toFixed(3))
@@ -588,7 +599,7 @@ export default class Wall extends PureComponent {
       kind === 'mod' ? `Tile--${spec.type}` : '',
       kind === 'system' ? `Tile--${id}` : '',
       kind === 'system' && engine.patch.mix?.returns?.[id] ? 'Tile--return' : '',
-      id === 'breath' && kind === 'mod' ? 'Tile--breath' : '',
+      id === this.energySource && kind === 'mod' ? 'Tile--energy' : '',
       touchable ? 'is-touchable' : '',
       playable ? 'is-playable' : '',
       sequenced ? 'has-seq' : '',
@@ -626,7 +637,13 @@ export default class Wall extends PureComponent {
     } else if (kind === 'bus') {
       content = <BusTile id={id} spec={spec} sidechain={engine.patch.mix?.sidechain} onMute={() => this.toggleBusMute(id)} />
     } else if (kind === 'mod') {
-      content = <ModTile spec={spec} gates={engine.patch.conductor?.energy?.gates} />
+      content = (
+        <ModTile
+          spec={spec}
+          gates={engine.patch.conductor?.energy?.gates}
+          energy={id === this.energySource && spec.type === 'lfo'}
+        />
+      )
     } else if (kind === 'voice') {
       content = <VoiceTile id={id} spec={spec} params={this.knobs[id]} />
     } else {

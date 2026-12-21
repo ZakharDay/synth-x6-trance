@@ -27,6 +27,7 @@ export { createAudioLfo }
 
 export default defineModulator({
   type: 'audioLfo',
+  view: 'phasor',
   describe: 'LFO на скорости звука (десятки Гц); сам осциллятор живёт в голосе, здесь — управляемая скорость.',
   fields: {
     // Диапазон частоты, Гц

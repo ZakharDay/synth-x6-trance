@@ -34,6 +34,8 @@ export { createSmoothRandom }
 
 export default defineModulator({
   type: 'smoothRandom',
+  view: 'phasor',
+  glyph: 'random',
   describe: 'Плавный случайный дрейф: случайные узлы через каждые period тактов, между ними — косинусная интерполяция.',
   fields: {
     // Расстояние между случайными узлами, такты

@@ -53,6 +53,7 @@ export { createEuclid, euclidHit }
 
 export default defineModulator({
   type: 'euclid',
+  view: 'ring',
   describe: 'Евклидов ритм: pulses ударов как можно равномернее по steps шагам; число ударов модулируется.',
   fields: {
     steps: z.number().int().min(2).max(64),

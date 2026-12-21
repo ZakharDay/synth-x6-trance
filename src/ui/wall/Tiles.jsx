@@ -2,6 +2,7 @@ import React from 'react'
 
 import { shapes } from '../../types/modulators/lfo.js'
 import { effectTypes, effectValues, returnParams } from '../../types/effects/index.js'
+import { modulatorTypes } from '../../types/modulators/index.js'
 
 // Статичная разметка плиток. Всё, что движется, обновляет цикл кадров
 // в Wall.jsx через data-атрибуты и CSS-переменные — React здесь не участвует.
@@ -168,15 +169,11 @@ function BreathTile({ spec, gates = {} }) {
   )
 }
 
-function LfoTile({ spec }) {
-  const glyph =
-    spec.type === 'lfo'
-      ? shapeGlyph(spec.shape)
-      : spec.type === 'smoothRandom'
-        ? shapeGlyph('random')
-        : spec.type === 'sampleHold'
-          ? shapeGlyph('steps')
-          : null
+// Фазор: значок формы — из описания типа (glyph) или из спецификации
+// ('spec.shape' — форма LFO). У вида hold под значением — подпись
+function LfoTile({ spec, descriptor }) {
+  const shape = descriptor.glyph === 'spec.shape' ? spec.shape : descriptor.glyph
+  const glyph = shape ? shapeGlyph(shape) : null
 
   return (
     <>
@@ -184,9 +181,9 @@ function LfoTile({ spec }) {
       <Phasor glyph={glyph} />
       <div className="Tile__readout">
         <span data-el="value">—</span>
-        {/* У S&H — что он выбирает; у аудио-LFO сюда пишется частота */}
+        {/* У S&H — что он выбирает; частоту аудио-LFO сюда пишет цикл кадров */}
         <span className="Tile__extra" data-el="extra">
-          {spec.type === 'sampleHold' ? spec.label : null}
+          {descriptor.view === 'hold' ? spec.label : null}
         </span>
       </div>
       <Bar />
@@ -253,12 +250,21 @@ function DiceTile({ spec }) {
   )
 }
 
-function ModTile({ spec, gates }) {
-  if (spec.id === 'breath') return <BreathTile spec={spec} gates={gates} />
-  if (spec.type === 'turing') return <TuringTile spec={spec} />
-  if (spec.type === 'euclid') return <EuclidTile spec={spec} />
-  if (spec.type === 'dice') return <DiceTile spec={spec} />
-  return <LfoTile spec={spec} />
+// Вид плитки — из описания типа. Модулятор энергии дирижёра (роль из
+// патча, conductor.energy.source) рисуется кривой энергии с порогами
+function ModTile({ spec, gates, energy }) {
+  const descriptor = modulatorTypes[spec.type]
+  if (energy) return <BreathTile spec={spec} gates={gates} />
+  switch (descriptor.view) {
+    case 'bits':
+      return <TuringTile spec={spec} />
+    case 'ring':
+      return <EuclidTile spec={spec} />
+    case 'dice':
+      return <DiceTile spec={spec} />
+    default:
+      return <LfoTile spec={spec} descriptor={descriptor} />
+  }
 }
 
 // Голоса

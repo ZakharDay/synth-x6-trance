@@ -77,6 +77,7 @@ export { createTuring }
 
 export default defineModulator({
   type: 'turing',
+  view: 'bits',
   describe: 'Turing machine: кольцевой регистр из length бит, сдвигается каждый шаг; выпадающий бит с вероятностью chance переворачивается — петля медленно мутирует.',
   fields: {
     // Длина регистра в битах

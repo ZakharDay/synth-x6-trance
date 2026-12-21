@@ -49,7 +49,15 @@ const voiceVariants = descriptors.map((descriptor) =>
       )
       .optional(),
     // Можно запустить кнопкой в отладке; объект — параметры события
-    manual: z.union([z.boolean(), z.record(z.string(), z.number())]).optional()
+    manual: z.union([z.boolean(), z.record(z.string(), z.number())]).optional(),
+    // Подсказки стене вместо тех, что в описании типа: ручки на плитке
+    // (до двух параметров) и строки высоты в секвенсоре (сдвиг в полутонах)
+    ui: z
+      .strictObject({
+        knobs: z.array(z.string()).max(2).optional(),
+        rows: z.array(z.number().int().min(-24).max(36)).min(1).optional()
+      })
+      .optional()
   })
 )
 

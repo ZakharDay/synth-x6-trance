@@ -45,6 +45,8 @@ const LfoShape = z.enum(['sine', 'triangle', 'saw', 'ramp', 'square'])
 
 export default defineModulator({
   type: 'lfo',
+  view: 'phasor',
+  glyph: 'spec.shape',
   describe: 'LFO, привязанный к тактам: синус, треугольник, пила, обратная пила или меандр с периодом в тактах. Чистая функция времени.',
   fields: {
     shape: LfoShape,
