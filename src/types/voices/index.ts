@@ -46,9 +46,12 @@ export type Voice = VoiceInstance & {
   continuous: boolean
 }
 
-const descriptors: VoiceDescriptor[] = [kick, bass, hats, tick, clap, ocean, cicadas, birds, wood, acid, arp, lead, pad, riser, zap, snare]
+const descriptors = [kick, bass, hats, tick, clap, ocean, cicadas, birds, wood, acid, arp, lead, pad, riser, zap, snare]
 
-const voiceTypes: Record<string, VoiceDescriptor> = Object.fromEntries(descriptors.map((descriptor) => [descriptor.type, descriptor]))
+// Точные описания голосов — из них схема строит подсказки для редактора
+export type VoiceTypes = (typeof descriptors)[number]
+
+const voiceTypes: Record<string, VoiceDescriptor> = Object.fromEntries(descriptors.map((descriptor: VoiceDescriptor) => [descriptor.type, descriptor]))
 
 function createVoice(id: string, spec: VoiceSpec, context: VoiceContext): Voice {
   const descriptor = voiceTypes[spec.type]

@@ -1,5 +1,6 @@
 // Проверка патчей без браузера: bun run validate [файл…]
-// Без аргументов — все патчи из src/patches/index.js.
+// Без аргументов — все патчи из src/patches/index.ts. Патчи старого формата
+// проверяются после перевода в текущий.
 // Код выхода 1, если есть ошибки (удобно для агентов и CI).
 
 import path from 'node:path'
@@ -16,7 +17,7 @@ async function load(files: string[]): Promise<Entry[]> {
       files.map(async (file) => ({ name: file, patch: (await import(path.resolve(file))).default }))
     )
   }
-  const { patches } = await import('../src/patches/index.js')
+  const { patches } = await import('../src/patches/index.ts')
   return patches.map((patch: any) => ({ name: patch?.meta?.id ?? '?', patch }))
 }
 
@@ -24,9 +25,9 @@ const entries = await load(process.argv.slice(2))
 let failed = false
 
 for (const { name, patch } of entries) {
-  const { errors, warnings } = validatePatch(patch)
+  const { errors, warnings, migratedFrom } = validatePatch(patch)
   const status = errors.length ? 'ошибки' : 'ок'
-  console.log(`${name}: ${status}${errors.length ? ` (${errors.length})` : ''}${warnings.length ? `, предупреждений ${warnings.length}` : ''}`)
+  console.log(`${name}: ${status}${errors.length ? ` (${errors.length})` : ''}${warnings.length ? `, предупреждений ${warnings.length}` : ''}${migratedFrom ? `, переведён из формата ${migratedFrom}` : ''}`)
   errors.forEach((issue) => console.log(`  ✗ ${formatIssue(issue)}`))
   warnings.forEach((issue) => console.log(`  ! ${formatIssue(issue)}`))
   if (errors.length) failed = true

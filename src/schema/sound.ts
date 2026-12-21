@@ -2,7 +2,7 @@ import * as z from 'zod'
 
 import { Id, NoteName, Db, Pan, Unit, unknownType } from './primitives.ts'
 import { Effect } from './effects.ts'
-import { voiceTypes } from '../types/voices/index.ts'
+import { voiceTypes, type VoiceTypes } from '../types/voices/index.ts'
 import type { VoiceDescriptor, ParamSpec } from '../types/define.ts'
 
 // Звук: голоса, триггеры, микшер.
@@ -42,6 +42,16 @@ export type VoiceSpec = {
   ui?: { knobs?: string[]; rows?: number[] }
 }
 
+// Запись голоса в патче: параметры и ручки именно этого типа
+type VoiceInputOf<D> = D extends { type: infer T extends string; params: infer Params }
+  ? Omit<VoiceSpec, 'type' | 'params' | 'ui'> & {
+      type: T
+      params?: { [P in keyof Params]?: number }
+      ui?: { knobs?: (keyof Params)[]; rows?: number[] }
+    }
+  : never
+export type VoiceInput = VoiceInputOf<VoiceTypes>
+
 // Голос: схема параметров — из описания типа. Значения проверяются по
 // диапазонам; лишние имена не отбрасываются, а ловятся сквозной проверкой
 // (там подсказка «может, cutoff?»)
@@ -71,9 +81,9 @@ const voiceVariants = descriptors.map((descriptor) =>
   })
 )
 
-export const Voice: z.ZodType<VoiceSpec, VoiceSpec> = z.discriminatedUnion('type', voiceVariants as unknown as [z.ZodObject, ...z.ZodObject[]], {
+export const Voice: z.ZodType<VoiceSpec, VoiceInput> = z.discriminatedUnion('type', voiceVariants as unknown as [z.ZodObject, ...z.ZodObject[]], {
   error: unknownType('голоса', VOICE_TYPES)
-}) as unknown as z.ZodType<VoiceSpec, VoiceSpec>
+}) as unknown as z.ZodType<VoiceSpec, VoiceInput>
 
 // Триггер: событие модулятора запускает голос.
 // note — значение source, квантованное в лад патча в диапазоне [low, high]

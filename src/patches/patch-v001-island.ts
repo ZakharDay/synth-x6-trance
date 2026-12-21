@@ -11,7 +11,12 @@
 //   mode 'uni':                amount × значение, то есть 0…amount
 // Цели вида 'голос.параметр' (или 'модулятор.параметр', 'возврат.параметр').
 
-export default {
+import { definePatch } from '../schema/patch.ts'
+
+export default definePatch({
+  // Версия формата патча: старые форматы переводит src/schema/migrate.ts
+  format: 2,
+
   meta: {
     id: 'v001',
     name: 'island',
@@ -737,4 +742,4 @@ export default {
       master: [3, 8, 2, 1]
     }
   }
-}
+})

@@ -13,9 +13,12 @@ import type { EffectSpec } from '../../schema/effects.ts'
 // В патче эффект — звено цепочки: { type, id?, …настройки и параметры }.
 // Цепочки есть у возвратов (mix.returns.*.chain), шин и мастера.
 
-const descriptors: EffectDescriptor[] = [filter, pingPongDelay, freeverb, compressor, limiter]
+const descriptors = [filter, pingPongDelay, freeverb, compressor, limiter]
 
-const effectTypes: Record<string, EffectDescriptor> = Object.fromEntries(descriptors.map((descriptor) => [descriptor.type, descriptor]))
+// Точные описания эффектов — из них схема строит подсказки для редактора
+export type EffectTypes = (typeof descriptors)[number]
+
+const effectTypes: Record<string, EffectDescriptor> = Object.fromEntries(descriptors.map((descriptor: EffectDescriptor) => [descriptor.type, descriptor]))
 
 // Значения звена: параметры из патча или по умолчанию + настройки
 function effectValues(entry: EffectSpec): EffectValues {

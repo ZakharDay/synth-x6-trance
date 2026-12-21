@@ -18,7 +18,7 @@ import type { VoiceEvent } from '../types/define.ts'
 import type { Modulator } from '../types/modulators/index.ts'
 import type { Voice } from '../types/voices/index.ts'
 import type { ModulatorSpec, RouteSpec } from '../schema/modulators.ts'
-import type { PatchData } from '../schema/patch.ts'
+import type { PatchInput } from '../schema/patch.ts'
 
 // Движок модуляции.
 //
@@ -112,13 +112,17 @@ function sortModulators(modulators: EngineModulator[], routes: RouteSpec[]): Eng
   return sorted
 }
 
-function createEngine(patch: PatchData, options: { seed?: number } = {}) {
-  const { errors, warnings } = validatePatch(patch)
-  warnings.forEach((w) => console.warn(`[patch ${patch.meta?.id}] ${formatIssue(w)}`))
+// input — патч любого известного формата; дальше движок и стена работают
+// с проверенным патчем в текущем формате (engine.patch)
+function createEngine(input: PatchInput, options: { seed?: number } = {}) {
+  const { errors, warnings, patch, migratedFrom } = validatePatch(input)
+  const id = input.meta?.id ?? '?'
+  if (migratedFrom) console.info(`[patch ${id}] переведён из формата ${migratedFrom}`)
+  warnings.forEach((w) => console.warn(`[patch ${id}] ${formatIssue(w)}`))
 
-  if (errors.length) {
+  if (!patch || errors.length) {
     throw new Error(
-      `Патч ${patch.meta?.id ?? '?'} с ошибками:\n` + errors.map((e) => `— ${formatIssue(e)}`).join('\n')
+      `Патч ${id} с ошибками:\n` + errors.map((e) => `— ${formatIssue(e)}`).join('\n')
     )
   }
 

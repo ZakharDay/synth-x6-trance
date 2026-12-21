@@ -1,8 +1,10 @@
-import v001 from './patch-v001-island.js'
+import type { PatchInput } from '../schema/patch.ts'
 
-// Все версии патча. Новая версия — новый файл patch-vNNN-<имя>.js,
+import v001 from './patch-v001-island.ts'
+
+// Все версии патча. Новая версия — новый файл patch-vNNN-<имя>.ts,
 // импорт здесь и строка в списке. По умолчанию играет последняя.
-const patches = [v001]
+const patches: PatchInput[] = [v001]
 
 function listPatches() {
   return patches.map(({ meta }) => ({ id: meta.id, title: meta.title }))
@@ -14,7 +16,7 @@ function resolvePatchFromUrl(search = window.location.search) {
   const wanted = query.get('patch')
   const seed = query.has('seed') ? Number(query.get('seed')) : undefined
 
-  let patch = patches[patches.length - 1]
+  let patch = patches[patches.length - 1]!
 
   if (wanted) {
     const id = wanted.startsWith('v') ? wanted : `v${wanted}`

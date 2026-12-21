@@ -11,8 +11,8 @@ import { Layout } from './layout.ts'
 // Музыка и интерфейс устройства собираются из него (docs/plan.md).
 
 // Текущая версия формата патча. Меняется, когда меняется сама схема;
-// старые патчи переводятся в новый формат (этап 5)
-export const PATCH_FORMAT = 1
+// старые патчи переводятся в новый формат при открытии (migrate.ts)
+export const PATCH_FORMAT = 2
 
 export const Meta = z.strictObject({
   // Версия трека: v001, v002…
@@ -31,7 +31,9 @@ export const Meta = z.strictObject({
 })
 
 export const Patch = z.strictObject({
-  format: z.literal(PATCH_FORMAT).optional(),
+  format: z.literal(PATCH_FORMAT, {
+    error: (issue) => `формат патча ${JSON.stringify(issue.input)}: устройство понимает форматы от 1 до ${PATCH_FORMAT}`
+  }),
   meta: Meta,
   engine: Engine.optional(),
   structure: Structure,
@@ -56,8 +58,9 @@ export const Patch = z.strictObject({
 export type PatchInput = z.input<typeof Patch>
 export type PatchData = z.output<typeof Patch>
 
-// Обёртка для файлов патча: даёт автодополнение и подсказки в редакторе.
-// Сам патч остаётся обычным объектом
-export function definePatch<T extends PatchInput>(patch: T): T {
+// Обёртка для файлов патча: в редакторе подсказывает поля, типы и их
+// параметры, подчёркивает опечатки. Сам патч остаётся обычным объектом.
+// Ссылки по id и диапазоны проверяет bun run validate
+export function definePatch(patch: PatchInput): PatchInput {
   return patch
 }

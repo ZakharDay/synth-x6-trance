@@ -78,7 +78,7 @@ export type VoiceDescriptor = {
   create(context: VoiceContext): VoiceInstance
 }
 
-export function defineVoice<T extends VoiceDescriptor>(descriptor: T): T {
+export function defineVoice<const T extends VoiceDescriptor>(descriptor: T): T {
   return descriptor
 }
 
@@ -137,7 +137,7 @@ export type ModulatorDescriptor = {
   create(spec: any, context: ModulatorContext): ModulatorInstance
 }
 
-export function defineModulator<T extends ModulatorDescriptor>(descriptor: T): T {
+export function defineModulator<const T extends ModulatorDescriptor>(descriptor: T): T {
   return descriptor
 }
 
@@ -169,6 +169,6 @@ export type EffectDescriptor = {
   create(spec: EffectValues): EffectInstance
 }
 
-export function defineEffect<T extends EffectDescriptor>(descriptor: T): T {
+export function defineEffect<const T extends EffectDescriptor>(descriptor: T): T {
   return descriptor
 }

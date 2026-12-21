@@ -22,9 +22,12 @@ import type { ModulatorSpec } from '../../schema/modulators.ts'
 
 export type Modulator = ModulatorInstance & { params: Record<string, number> }
 
-const descriptors: ModulatorDescriptor[] = [lfo, smoothRandom, sampleHold, turing, euclid, dice, audioLfo]
+const descriptors = [lfo, smoothRandom, sampleHold, turing, euclid, dice, audioLfo]
 
-const modulatorTypes: Record<string, ModulatorDescriptor> = Object.fromEntries(descriptors.map((descriptor) => [descriptor.type, descriptor]))
+// Точные описания модуляторов — из них схема строит подсказки для редактора
+export type ModulatorTypes = (typeof descriptors)[number]
+
+const modulatorTypes: Record<string, ModulatorDescriptor> = Object.fromEntries(descriptors.map((descriptor: ModulatorDescriptor) => [descriptor.type, descriptor]))
 
 function createModulator(spec: ModulatorSpec, context: ModulatorContext): Modulator {
   const descriptor = modulatorTypes[spec.type]
