@@ -80,15 +80,22 @@ function parseTokens(source) {
     if (!match) throw new Error(`Мелодия: непонятный токен «${token}» в «${source}»`)
 
     const [, degree, alter, marks] = match
-    last = {
+    const event = {
       degree: Number(degree),
       alter: alter === '#' ? 1 : alter === 'b' ? -1 : 0,
       accent: marks.includes('^'),
       slide: marks.includes('~'),
+      // Глайд в эту ноту, если предыдущая нота со слайдом звучала до неё без паузы
+      slideIn: Boolean(last?.slide),
       length: 1
     }
-    steps[i] = last
+    last = event
+    steps[i] = event
   })
+
+  // Слайд последней ноты паттерна въезжает в первую при повторе
+  const first = steps[0]
+  if (first && last?.slide) first.slideIn = true
 
   return steps
 }
@@ -276,14 +283,13 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
         const event = variant[local]
         if (!event) return
 
-        const previous = variant[(local - 1 + pattern.length) % pattern.length]
         const base = baseNote(root, pattern.octave, pattern.transpose)
 
         target.trigger(time, {
           velocity: event.accent ? 1 : 0.7,
           accent: event.accent,
           slide: event.slide,
-          slideIn: Boolean(previous?.slide),
+          slideIn: event.slideIn,
           note: degreeToMidi(base, event.degree, key) + event.alter,
           duration: event.length * stepSeconds,
           step: stepSeconds

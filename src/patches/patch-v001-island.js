@@ -178,10 +178,10 @@ export default {
     { from: 'drift', to: 'pad.width', amount: 0.25 },
     { from: 'drift', to: 'send.reverbSize', amount: 0.2 },
     // Лид: у костра (высокая энергия) фильтр раскрыт, у океана закрыт;
-    // «Волна» медленно гуляет срезом, «Маятник» качает фейзер
+    // «Волна» медленно гуляет срезом, «Дрейф» меняет перегруз
     { from: 'breath', to: 'lead.cutoff', amount: 0.25 },
     { from: 'wave', to: 'lead.cutoff', amount: 0.1 },
-    { from: 'pendulum', to: 'lead.phaser', amount: 0.2 },
+    { from: 'drift', to: 'lead.drive', amount: 0.15 },
     { from: 'surf', to: 'ocean.level', amount: 0.4 },
     { from: 'surf', to: 'ocean.cutoff', amount: 0.3 },
 
@@ -279,13 +279,22 @@ export default {
       channel: { bus: 'music', volume: -14, sends: { delay: -8, reverb: -16 } },
       params: { cutoff: 1500, resonance: 3, envAmount: 2500, decay: 0.12 }
     },
-    // Лид: пульс-волны с PWM через резонансный фильтр и фейзер;
-    // срез ведёт энергия цикла — в «Костре» раскрыт, в «Океане» глуше
+    // Лид: резкий goa-лид — пилы и квадрат через визжащий резонансный
+    // фильтр и перегруз, глайды между нотами. Срез ведёт энергия цикла
     lead: {
       name: 'Лид',
       type: 'lead',
-      channel: { bus: 'music', volume: -21, sends: { delay: -9, reverb: -12 } },
-      params: { cutoff: 1200, resonance: 5, envAmount: 1800, envDecay: 0.35, phaser: 0.3, sub: 0.25, glide: 0.03 }
+      channel: { bus: 'music', volume: -13, sends: { delay: -8, reverb: -12 } },
+      params: {
+        cutoff: 900,
+        resonance: 12,
+        envAmount: 3500,
+        envDecay: 0.22,
+        drive: 0.45,
+        edge: 0.12,
+        glide: 0.07,
+        vibrato: 14
+      }
     },
     pad: {
       name: 'Пэд',
@@ -362,17 +371,17 @@ export default {
         barsPerChord: 1
       },
       patterns: {
-        // Лид: простая мелодия с повторением — нисходящий мотив G–F–Eb
-        // (длинная, короткая, длинная), дважды; на третьем такте тот же
-        // мотив ступенью выше (Ab–G–F); четвёртый — снова первый.
-        // Одна мелодия на все три прогрессии: мотив ложится на каждую.
-        // Ступени от тоники C5: 2 Eb, 3 F, 4 G, 5 Ab
+        // Лид: простая фраза со скольжениями, дважды — с разной верхушкой.
+        // C въезжает в G и держит его, короткая Ab скользит обратно в G,
+        // G спускается на Eb. Вторая половина — то же, но вершина Bb,
+        // а Ab разрешается в G. ~ — глайд в следующую ноту.
+        // Ступени от тоники C5: 0 C, 2 Eb, 4 G, 5 Ab, 6 Bb
         lead: {
           tokens: [
-            '4 - - - - - 3 -   2 - - - - - - -',
-            '4 - - - - - 3 -   2 - - - - - - -',
-            '5 - - - - - 4 -   3 - - - - - - -',
-            '4 - - - - - 3 -   2 - - - - - - .'
+            '0~ - - -   4 - - -   - - - -   - - 5~ -',
+            '4 - - -    - - - -   2 - - -   - - - .',
+            '0~ - - -   4 - - -   - - - -   - - 6~ -',
+            '5 - - -    - - - -   4 - - -   - - - .'
           ].join(' '),
           octave: 5,
           transpose: false
@@ -470,7 +479,7 @@ export default {
       // Океан: брейк без бочки — волны, аккорды, хук над ними
       ocean: {
         layers: ['ocean', 'cicadas', 'birds', 'pad', 'lead'],
-        levels: { ocean: 3, lead: -6 },
+        levels: { ocean: 3, lead: -3 },
         fade: 2
       }
     },
