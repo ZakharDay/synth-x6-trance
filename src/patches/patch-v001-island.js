@@ -36,12 +36,12 @@ export default {
     phraseBars: 16,
     phases: [
       // groove — какой грув звучит в фазе (см. grooves ниже)
-      { id: 'shore', name: 'Берег', bars: [0, 16], groove: 'A' },
-      { id: 'trail', name: 'Тропа', bars: [16, 32], groove: 'A' },
-      { id: 'jungle', name: 'Джунгли', bars: [32, 64], groove: 'A' },
-      { id: 'fire', name: 'Костёр', bars: [64, 96], groove: 'B' },
-      { id: 'ebb', name: 'Отлив', bars: [96, 112], groove: 'A' },
-      { id: 'ocean', name: 'Океан', bars: [112, 128], groove: 'B' }
+      { id: 'shore', name: 'Интро', bars: [0, 16], groove: 'A' },
+      { id: 'trail', name: 'Подъём', bars: [16, 32], groove: 'A' },
+      { id: 'jungle', name: 'Тема', bars: [32, 64], groove: 'A' },
+      { id: 'fire', name: 'Пик', bars: [64, 96], groove: 'B' },
+      { id: 'ebb', name: 'Спад', bars: [96, 112], groove: 'A' },
+      { id: 'ocean', name: 'Брейк', bars: [112, 128], groove: 'B' }
     ]
   },
 
@@ -53,7 +53,7 @@ export default {
       type: 'lfo',
       shape: 'sine',
       period: 128,
-      // Пик в середине «Костра» (80-й такт), старт почти с минимума
+      // Пик в середине «Пика» (80-й такт), старт почти с минимума
       phase: -0.125
     },
     {
@@ -344,7 +344,7 @@ export default {
   // Грувы: дорожка гармонии + паттерны голосов (шаг — шестнадцатая).
   // X акцент · x обычный · o тихий · . пауза
   grooves: {
-    // Грув A: бас на C. В «Тропе» реже и проще, в «Джунглях» и «Отливе» —
+    // Грув A: бас на C. В «Подъёме» реже и проще, в «Теме» и «Спаде» —
     // катящийся, с движением внутри такта и спуском в тонику в конце фразы
     A: {
       harmony: { chords: ['C2'], barsPerChord: 1 },
@@ -366,7 +366,7 @@ export default {
         // 12 — октава вверх, 7 — квинта, 3 — Eb, 1 — фригийская Db
         bass: {
           phases: {
-            // Тропа: две ноты на долю, в конце такта — октава вверх;
+            // Подъём: две ноты на долю, в конце такта — октава вверх;
             // в конце фразы бас сходит F–Eb в тонику
             trail: {
               steps: '..xx ..xx ..xx ..xx'.repeat(4),
@@ -378,7 +378,7 @@ export default {
               ].join(' ')
             }
           },
-          // Джунгли и Отлив: катящийся K-b-b-b, октавы и соседние ноты
+          // Тема и Спад: катящийся K-b-b-b, октавы и соседние ноты
           default: {
             steps: '.xxx .xxx .xxx .xxx'.repeat(4),
             pitches: [
@@ -472,7 +472,7 @@ export default {
         },
         pad: { chord: [0, 2, 4], steps: 'x' + '-'.repeat(15), octave: 3, velocity: 0.45 },
         kick: 'X... X... X... X...',
-        // Костёр: сплошные шестнадцатые по корням аккордов — бас звучит и на
+        // Пик: сплошные шестнадцатые по корням аккордов — бас звучит и на
         // сильную долю вместе с бочкой, смена аккорда слышна сразу.
         // Октава и квинта дают движение внутри такта
         bass: {
@@ -528,38 +528,38 @@ export default {
     },
 
     phases: {
-      // Берег: ночь, прибой, насекомые, тёплый аккорд. Сущность проявляется из тишины
+      // Интро: ночь, прибой, насекомые, тёплый аккорд. Сущность проявляется из тишины
       shore: {
         layers: ['ocean', 'cicadas', 'birds', 'pad'],
         levels: { ocean: 2 },
         introFade: 8,
         fade: 4
       },
-      // Тропа: в джунглях появляется пульс
+      // Подъём: в джунглях появляется пульс
       trail: {
         layers: ['kick', 'bass', 'hats.open', 'tick', 'wood', 'birds', 'ocean', 'cicadas', 'zap'],
         levels: { ocean: -6, cicadas: -4 },
         fade: 2
       },
-      // Джунгли: грув A, acid, деревянная перкуссия
+      // Тема: грув A, acid, деревянная перкуссия
       jungle: {
         layers: ['kick', 'bass', 'hats', 'tick', 'clap', 'acid', 'wood', 'birds', 'ocean', 'cicadas', 'zap'],
         levels: { ocean: -10, cicadas: -6 },
         fade: 2
       },
-      // Костёр: грув B, хук, арпеджио, полная энергия
+      // Пик: грув B, хук, арпеджио, полная энергия
       fire: {
         layers: ['kick', 'bass', 'hats', 'tick', 'clap', 'lead', 'arp', 'pad', 'birds', 'ocean', 'zap'],
         levels: { ocean: -16, pad: -4, birds: -4 },
         fade: 2
       },
-      // Отлив: верхи уходят, остаются бочка, бас и acid
+      // Спад: верхи уходят, остаются бочка, бас и acid
       ebb: {
         layers: ['kick', 'bass', 'hats.open', 'tick', 'acid', 'wood', 'ocean', 'cicadas', 'zap'],
         levels: { ocean: -6, cicadas: -6 },
         fade: 2
       },
-      // Океан: брейк без бочки — волны, аккорды, хук над ними
+      // Брейк: без бочки — волны, аккорды, хук над ними
       ocean: {
         layers: ['ocean', 'cicadas', 'birds', 'pad', 'lead'],
         levels: { ocean: 3, lead: -3 },
@@ -570,9 +570,9 @@ export default {
     // Нарастания (в тактах цикла): шумовой подъём, дробь малого,
     // в конце можно заглушить слои, чтобы дроп ударил сильнее
     builds: [
-      // Конец «Берега» → бочка входит на «Тропе»
+      // Конец «Интро» → бочка входит на «Подъёме»
       { bars: [8, 16], riser: 8, roll: { voice: 'snare', bars: 4 } },
-      // Конец «Джунглей» → «Костёр»
+      // Конец «Темы» → «Пик»
       { bars: [60, 64], riser: 4, roll: { voice: 'snare', bars: 2 }, mute: { beats: 2, layers: ['kick', 'bass'] } }
     ],
 
