@@ -65,12 +65,17 @@ function buildGeometry(engine, open = []) {
     rowShift[row] = (layout.cols - (to - from)) / 2 - from
   })
 
-  // Открытые секвенсоры по рядам их плиток, слева направо
+  // Открытые секвенсоры по рядам их плиток, слева направо; карта дирижёра —
+  // над рядом дирижёра, своей высоты
   const panelsByRow = {}
   ;(layout.sequencers ?? [])
     .filter((id) => open.includes(id) && layout.voices?.[id])
     .sort((a, b) => layout.voices[a][0] - layout.voices[b][0])
     .forEach((id) => (panelsByRow[layout.voices[id][1]] ??= []).push(id))
+  if (open.includes('conductor') && layout.system?.conductor) {
+    ;(panelsByRow[layout.system.conductor[1]] ??= []).push('conductor')
+  }
+  const heightOf = (id) => (id === 'conductor' ? layout.conductorMapHeight ?? panelHeight * 2 : panelHeight)
 
   // Сдвиг вниз: panelTop — где начинаются панели ряда (сумма панелей выше),
   // rowOffset — сдвиг плиток ряда (панели выше и панели самого ряда)
@@ -79,7 +84,7 @@ function buildGeometry(engine, open = []) {
   let offset = 0
   for (let row = 0; row < layout.rows; row++) {
     panelTop[row] = offset
-    offset += (panelsByRow[row]?.length ?? 0) * (panelHeight + rowGap)
+    offset += (panelsByRow[row] ?? []).reduce((sum, id) => sum + heightOf(id) + rowGap, 0)
     rowOffset[row] = offset
   }
   const extraHeight = offset
@@ -99,17 +104,20 @@ function buildGeometry(engine, open = []) {
   })
   // Панели секвенсоров: над рядом плитки, на всю ширину стены
   Object.entries(panelsByRow).forEach(([row, ids]) => {
-    const top = row * (ch + rowGap) + panelTop[row]
-    ids.forEach((id, i) => {
+    let top = row * (ch + rowGap) + panelTop[row]
+    ids.forEach((id) => {
+      const height = heightOf(id)
       tiles[`seq:${id}`] = {
         key: `seq:${id}`,
-        kind: 'seq',
+        // Карта дирижёра — своя панель без кабелей секвенсора
+        kind: id === 'conductor' ? 'map' : 'seq',
         id,
-        spec: patch.voices[id],
-        rect: { x: 0, y: top + i * (panelHeight + rowGap), w: width, h: panelHeight },
+        spec: patch.voices[id] ?? null,
+        rect: { x: 0, y: top, w: width, h: height },
         inputs: [],
         outputs: []
       }
+      top += height + rowGap
     })
   })
   Object.entries(layout.buses ?? {}).forEach(([id, cell]) => {

@@ -110,6 +110,88 @@ function describeRolls(spec = {}, structure, voiceId) {
   return events.sort((a, b) => a.from - b.from)
 }
 
+// Порог энергии с гистерезисом: открыт ли слой после этого замера
+function nextGate(open, energy, rule) {
+  if (rule.above !== undefined) return open ? energy > rule.above - HYSTERESIS : energy > rule.above + HYSTERESIS
+  if (rule.below !== undefined) return open ? energy < rule.below + HYSTERESIS : energy < rule.below - HYSTERESIS
+  return open
+}
+
+// Карта аранжировки на весь цикл — для стены. Считает по тем же правилам,
+// что и step(): состав секций, сдвиги громкости, пороги энергии (замер в
+// начале такта, с гистерезисом), нарастания, сбивки и глушение.
+// energyAt(bar) — энергия в начале такта; layers — строки карты
+// ([{ key: 'hats.closed', voice: 'hats' }, …]).
+function describeArrangement(spec = {}, structure, energyAt, layers) {
+  const cycleBars = structure.cycleBars
+  const phaseRules = spec.phases ?? {}
+  const gates = spec.energy?.gates ?? {}
+  const builds = spec.builds ?? []
+  const fills = spec.fills ?? null
+  const phaseAt = (bar) => structure.phases.find((p) => bar >= p.bars[0] && bar < p.bars[1]) ?? structure.phases.at(-1)
+  const inLayers = (list, key, voice) => list.includes(key) || list.includes(voice)
+
+  // Пороги: прогоняем два цикла, чтобы состояние в начале цикла было как
+  // при бесконечной игре, и берём второй
+  const gateByBar = {}
+  const state = {}
+  for (let bar = 0; bar < cycleBars * 2; bar++) {
+    const energy = energyAt(bar % cycleBars)
+    Object.entries(gates).forEach(([key, rule]) => {
+      state[key] = nextGate(state[key] ?? false, energy, rule)
+    })
+    if (bar >= cycleBars) gateByBar[bar - cycleBars] = { ...state }
+  }
+
+  // События дроби и сбивок (для голоса дробей) и шумового подъёма
+  const rollVoices = new Set([...builds.map((b) => b.roll?.voice), fills?.voice].filter(Boolean))
+  const rolls = {}
+  rollVoices.forEach((voice) => (rolls[voice] = describeRolls(spec, structure, voice)))
+
+  const rows = layers.map(({ key, voice }) => {
+    const runs = []
+    const gateKey = key in gates ? key : voice in gates ? voice : null
+
+    for (let bar = 0; bar < cycleBars; bar++) {
+      const phase = phaseAt(bar)
+      const rules = phaseRules[phase.id] ?? {}
+      let cell = null
+      if (inLayers(rules.layers ?? [], key, voice)) {
+        const level = rules.levels?.[voice] ?? 0
+        const open = !gateKey || gateByBar[bar][gateKey]
+        cell = { state: open ? 'on' : 'gated', level }
+      }
+      const last = runs.at(-1)
+      if (cell && last && last.to === bar && last.state === cell.state && last.level === cell.level) last.to = bar + 1
+      else if (cell) runs.push({ from: bar, to: bar + 1, ...cell })
+    }
+
+    // Глушение: конец нарастаний и сбивки
+    const mutes = []
+    builds.forEach((build) => {
+      if (build.mute && inLayers(build.mute.layers, key, voice)) {
+        mutes.push({ from: build.bars[1] - build.mute.beats / 4, to: build.bars[1] })
+      }
+    })
+    if (fills?.mute && inLayers(fills.mute, key, voice) && rolls[fills.voice]) {
+      rolls[fills.voice].filter((e) => e.kind === 'fill').forEach((e) => mutes.push({ from: e.from, to: e.to }))
+    }
+
+    // События, которые дирижёр играет сам
+    const events = []
+    if (rolls[voice]) rolls[voice].forEach((e) => events.push({ from: e.from, to: e.to, kind: e.kind, title: e.title }))
+    builds.forEach((build) => {
+      if (build.riser && voice === 'riser') {
+        events.push({ from: build.bars[0], to: build.bars[0] + build.riser, kind: 'riser', title: `шумовой подъём ${build.riser} тактов` })
+      }
+    })
+
+    return { key, voice, gate: gateKey ? gates[gateKey] : null, runs, mutes, events }
+  })
+
+  return { rows, gates }
+}
+
 function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, clock }) {
   const history = createHistory(256)
   const phaseRules = spec.phases ?? {}
@@ -136,13 +218,7 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
   // Открыт ли слой порогом энергии (с гистерезисом)
   function updateGates(energy) {
     Object.entries(gates).forEach(([key, rule]) => {
-      const open = gateState[key] ?? false
-
-      if (rule.above !== undefined) {
-        gateState[key] = open ? energy > rule.above - HYSTERESIS : energy > rule.above + HYSTERESIS
-      } else if (rule.below !== undefined) {
-        gateState[key] = open ? energy < rule.below + HYSTERESIS : energy < rule.below - HYSTERESIS
-      }
+      gateState[key] = nextGate(gateState[key] ?? false, energy, rule)
     })
   }
 
@@ -306,4 +382,4 @@ function createConductor({ spec = {}, structure, voices, voiceSpecs, mixer, cloc
   }
 }
 
-export { createConductor, describeRolls, rollShape }
+export { createConductor, describeRolls, describeArrangement, rollShape }

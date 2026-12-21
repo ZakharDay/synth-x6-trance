@@ -676,6 +676,8 @@ export default {
     // панель правила дирижёра: карта цикла и развёртка дроби
     sequencers: ['kick', 'bass', 'hats', 'tick', 'clap', 'snare', 'acid', 'lead', 'arp', 'pad'],
     sequencerHeight: 150,
+    // Карта дирижёра (клик по его плитке) — выше: строка на каждый слой
+    conductorMapHeight: 280,
     // Ряд каналов: полоса на каждый голос, по шинам в порядке mix.buses
     channels: { row: 6 },
     buses: {

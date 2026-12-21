@@ -74,6 +74,8 @@
 
 .Cond__position {
   margin-left: auto;
+  /* место для метки «карта ▾» в углу */
+  margin-right: 46px;
   font-family: var(--font-mono);
   font-size: 9px;
   color: var(--text);
@@ -1235,6 +1237,178 @@
 .Tile--delay[data-state='off'] .Ret__knobs,
 .Tile--reverb[data-state='off'] .Ret__knobs {
   opacity: 0.3;
+}
+
+/* Карта дирижёра: аранжировка цикла */
+
+.Tile--map {
+  z-index: 3;
+  padding-bottom: 8px;
+  box-shadow: 0 0 0 1px var(--tile-line);
+}
+
+.Map__legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+
+  i {
+    display: inline-block;
+    width: 10px;
+    height: 6px;
+    margin-left: 8px;
+  }
+
+  .is-on {
+    background: var(--audio);
+  }
+
+  .is-gated {
+    background: repeating-linear-gradient(90deg, var(--audio) 0 1px, transparent 1px 3px);
+  }
+
+  .is-mute {
+    background: repeating-linear-gradient(135deg, var(--gate) 0 1px, transparent 1px 3px);
+  }
+
+  .is-event {
+    background: var(--structure);
+  }
+}
+
+.Map {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-height: 0;
+  margin-top: 6px;
+}
+
+.Map__labels {
+  display: flex;
+  flex-direction: column;
+  width: 86px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+}
+
+.Map__label {
+  height: 11px;
+  line-height: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  em {
+    font-style: normal;
+    color: var(--structure);
+  }
+}
+
+.Map__label--sections {
+  height: 12px;
+}
+
+.Map__label--energy {
+  height: 32px;
+  line-height: 32px;
+}
+
+.Map__lanes {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.Map__sections {
+  position: relative;
+  height: 12px;
+}
+
+.Map__section {
+  position: absolute;
+  top: 0;
+  padding-left: 3px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+  white-space: nowrap;
+}
+
+.Map__energy {
+  display: block;
+  width: 100%;
+  height: 32px;
+}
+
+.Map__curve {
+  fill: none;
+  stroke: var(--cv);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.Map__threshold {
+  stroke: var(--structure);
+  stroke-dasharray: 2 2;
+  stroke-width: 1;
+  opacity: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.Map__row {
+  display: block;
+  width: 100%;
+  height: 11px;
+}
+
+.Map__run--on {
+  fill: var(--audio);
+}
+
+/* Слой есть в секции, но закрыт порогом энергии */
+.Map__run--gated {
+  fill: var(--audio);
+  opacity: 0.18;
+}
+
+/* События, которые дирижёр играет сам: дробь, сбивки, шумовой подъём */
+.Map__event {
+  fill: var(--structure);
+}
+
+.Map__event--fill {
+  opacity: 0.85;
+}
+
+/* Глушение дирижёром */
+.Map__mute {
+  fill: var(--gate);
+  opacity: 0.75;
+}
+
+.Map__boundary {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--tile-line);
+  pointer-events: none;
+}
+
+.Map__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--text-bright);
+  pointer-events: none;
 }
 
 /* Кабели */

@@ -6,6 +6,7 @@ import { euclidHit } from '../../engine/mod/euclid.js'
 import { quantize, midiToNote } from '../../engine/mod/utils.js'
 import SequencerTile from './Sequencer.jsx'
 import RollPanel from './RollPanel.jsx'
+import ConductorMap from './ConductorMap.jsx'
 
 // Патч на стене. Компактный блок плиток в центре чёрного экрана,
 // поверх — SVG-кабели по типам сигнала, под ним — полоса фаз.
@@ -126,7 +127,9 @@ export default class Wall extends PureComponent {
     mixer.setBusMute(id, !mixer.busState(id).muted)
   }
 
+  // Голос с секвенсором или дирижёр (у него — карта)
   hasSequencer(key) {
+    if (key === 'sys:conductor') return true
     return key.startsWith('voice:') && this.geometry.sequencerVoices.includes(key.slice(6))
   }
 
@@ -235,6 +238,8 @@ export default class Wall extends PureComponent {
   handlePointerDown = (e, key) => {
     const path = this.touchPath[key]
     if (!path && !this.playable[key] && !this.hasSequencer(key)) return
+    // Клик по полосе секций — переход, а не карта
+    if (e.target.closest?.('.Strip')) return
 
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -591,7 +596,9 @@ export default class Wall extends PureComponent {
 
     let content = null
 
-    if (kind === 'seq' && !engine.sequencer.sequences.some((s) => s.voice === id)) {
+    if (kind === 'map') {
+      content = <ConductorMap ref={(el) => (this.sequencers[id] = el)} engine={engine} onClose={() => this.toggleSequencer(id)} />
+    } else if (kind === 'seq' && !engine.sequencer.sequences.some((s) => s.voice === id)) {
       content = (
         <RollPanel
           ref={(el) => (this.sequencers[id] = el)}
@@ -641,7 +648,7 @@ export default class Wall extends PureComponent {
         key={key}
         className={classes}
         data-tile={key}
-        data-seq={sequenced ? (engine.sequencer.sequences.some((s) => s.voice === id) ? 'seq' : 'rule') : undefined}
+        data-seq={sequenced ? (key === 'sys:conductor' ? 'карта' : engine.sequencer.sequences.some((s) => s.voice === id) ? 'seq' : 'rule') : undefined}
         title={title}
         style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
         onPointerEnter={() => this.handlePointerEnter(key)}
