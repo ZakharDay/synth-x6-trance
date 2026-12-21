@@ -27,6 +27,9 @@ import { createHistory } from './history.js'
 //      ^     — акцент, ~ — глайд в следующую ноту (как у TB-303)
 //      -     — продлить предыдущую ноту, . — пауза
 //    transpose: false — ступени от тоники патча, а не от аккорда (хук).
+//    cycle: true — варианты идут по порядку, каждый на длину паттерна,
+//    отсчёт от начала фазы: тема развивается (A → A′ → A″ → … → снова A).
+//    cycle: [0, 1, 3, 2, …] — свой порядок вариантов (номера с нуля).
 //
 // 3. Аккорд — { chord: [0, 2, 4], steps: 'x--- ----', octave }:
 //    x — взять аккорд, - — держать, . — пауза.
@@ -124,19 +127,40 @@ function parseTokens(source) {
 function parseMelodic(spec) {
   const sources = spec.variants ?? [spec.tokens]
   const variants = sources.map(parseTokens)
-  const length = variants[0].length
+  // Варианты могут быть разной длины (например, 4 и 8 тактов)
+  const lengths = variants.map((variant) => variant.length)
+  const length = lengths[0]
 
-  variants.forEach((variant) => {
-    if (variant.length !== length) {
-      throw new Error('Мелодия: у вариантов должна быть одинаковая длина')
-    }
+  let order = null
+
+  if (spec.cycle === true) {
+    order = variants.map((_, i) => i)
+  } else if (Array.isArray(spec.cycle)) {
+    spec.cycle.forEach((i) => {
+      if (!Number.isInteger(i) || i < 0 || i >= variants.length) {
+        throw new Error(`Мелодия: в cycle нет варианта ${i}`)
+      }
+    })
+    order = spec.cycle
+  }
+
+  // Длина круга cycle и смещение каждого его шага
+  const cycleOffsets = []
+  let cycleLength = 0
+  ;(order ?? []).forEach((i) => {
+    cycleOffsets.push(cycleLength)
+    cycleLength += lengths[i]
   })
 
   return {
     kind: 'melodic',
     length,
+    lengths,
+    cycleOffsets,
+    cycleLength,
     variants,
     select: spec.select ?? null,
+    cycle: order,
     octave: spec.octave ?? 4,
     transpose: spec.transpose ?? true
   }
@@ -275,6 +299,20 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
 
   let override = null
 
+  // Ручной выбор варианта дорожки (отладка: прослушать варианты по очереди).
+  // null — вариант выбирает модулятор select (или первый, если select нет)
+  const variantOverrides = {}
+
+  // Дорожки с несколькими вариантами — для переключателя в отладке
+  const variantLanes = []
+  Object.values(parsed).forEach((groove) => {
+    groove.lanes.forEach(({ key, pattern }) => {
+      if (pattern.kind === 'melodic' && pattern.variants.length > 1 && !variantLanes.some((l) => l.key === key)) {
+        variantLanes.push({ key, count: pattern.variants.length, select: pattern.select, cycle: Boolean(pattern.cycle) })
+      }
+    })
+  })
+
   function checkLanes() {
     Object.values(parsed).forEach((groove) => {
       groove.lanes.forEach(({ key: laneKey, voice, lane }) => {
@@ -326,8 +364,27 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
       }
 
       case 'melodic': {
-        const variant = pattern.variants[pick(pattern.variants.length, values[pattern.select])]
-        const event = variant[local]
+        const forced = variantOverrides[laneKey]
+        let variantIndex
+        let position
+
+        if (forced !== undefined && forced !== null) {
+          variantIndex = Math.min(forced, pattern.variants.length - 1)
+          position = index % pattern.lengths[variantIndex]
+        } else if (pattern.cycle) {
+          // Где мы в круге вариантов (от начала фазы)
+          const inCycle = context.phaseStep % pattern.cycleLength
+          let entry = pattern.cycle.length - 1
+          while (entry > 0 && pattern.cycleOffsets[entry] > inCycle) entry--
+          variantIndex = pattern.cycle[entry]
+          position = inCycle - pattern.cycleOffsets[entry]
+        } else {
+          variantIndex = pick(pattern.variants.length, values[pattern.select])
+          position = index % pattern.lengths[variantIndex]
+        }
+
+        const variant = pattern.variants[variantIndex]
+        const event = variant[position]
         if (!event) return
 
         const base = baseNote(root, pattern.octave, pattern.transpose)
@@ -408,6 +465,9 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
       root,
       values,
       phaseId: position.phaseId,
+      // Шаг от начала текущей фазы: развитие по порядку (cycle) начинается
+      // с первого варианта при каждом входе в фазу
+      phaseStep: Math.round((position.cycleBar - phases[position.phaseIndex].bars[0]) * STEPS_PER_BAR),
       stepSeconds: clock.barsToSeconds(1 / STEPS_PER_BAR)
     }
 
@@ -427,6 +487,9 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
     step,
     setOverride: (id) => (override = id),
     getOverride: () => override,
+    variantLanes,
+    setVariant: (laneKey, index) => (variantOverrides[laneKey] = index),
+    getVariant: (laneKey) => variantOverrides[laneKey] ?? null,
     stateAt: history.at,
     reset: history.clear
   }

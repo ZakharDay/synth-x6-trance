@@ -55,9 +55,15 @@ export default class DebugView extends PureComponent {
     this.state = {
       muted,
       groove: engine.sequencer.getOverride(),
+      variants: Object.fromEntries(engine.sequencer.variantLanes.map(({ key }) => [key, engine.sequencer.getVariant(key)])),
       modulation: engine.isModulationOn(),
       conductor: engine.isConductorOn()
     }
+  }
+
+  handleVariant = (key, index) => {
+    this.props.engine.sequencer.setVariant(key, index)
+    this.setState({ variants: { ...this.state.variants, [key]: index } })
   }
 
   handleConductor = () => {
@@ -290,6 +296,26 @@ export default class DebugView extends PureComponent {
             сейчас <b data-groove-now>—</b> · аккорд <b data-chord-now>—</b>
           </span>
         </div>
+        {engine.sequencer.variantLanes.map(({ key, count, select, cycle }) => (
+          <div className="Controls__group" key={key}>
+            <span className="Controls__label">{key}</span>
+            <button
+              className={`DebugView__toggle ${this.state.variants[key] === null ? 'is-active' : ''}`}
+              onClick={() => this.handleVariant(key, null)}
+            >
+              {select ? `авто · ${select}` : cycle ? 'по порядку' : 'по умолч.'}
+            </button>
+            {Array.from({ length: count }, (_, i) => (
+              <button
+                key={i}
+                className={`DebugView__toggle ${this.state.variants[key] === i ? 'is-active' : ''}`}
+                onClick={() => this.handleVariant(key, i)}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+        ))}
         <div className="Controls__group">
           <span className="Controls__label">события</span>
           {engine.voices
