@@ -30,4 +30,4 @@ function resolvePatchFromUrl(search = window.location.search) {
   return { patch, seed: Number.isFinite(seed) ? seed : undefined }
 }
 
-export { listPatches, resolvePatchFromUrl }
+export { patches, listPatches, resolvePatchFromUrl }

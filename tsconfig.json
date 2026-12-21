@@ -19,5 +19,5 @@
     "resolveJsonModule": true,
     "types": ["bun"]
   },
-  "include": ["src", "bun.config.dev.js", "bun.config.prod.js"]
+  "include": ["src", "scripts", "bun.config.dev.js", "bun.config.prod.js"]
 }

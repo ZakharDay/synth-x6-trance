@@ -1,0 +1,33 @@
+// Проверка патчей без браузера: bun run validate [файл…]
+// Без аргументов — все патчи из src/patches/index.js.
+// Код выхода 1, если есть ошибки (удобно для агентов и CI).
+
+import path from 'node:path'
+
+import { validatePatch, formatIssue } from '../src/schema/validate.ts'
+
+type Entry = { name: string; patch: unknown }
+
+async function load(files: string[]): Promise<Entry[]> {
+  if (files.length) {
+    return Promise.all(
+      files.map(async (file) => ({ name: file, patch: (await import(path.resolve(file))).default }))
+    )
+  }
+  const { patches } = await import('../src/patches/index.js')
+  return patches.map((patch: any) => ({ name: patch?.meta?.id ?? '?', patch }))
+}
+
+const entries = await load(process.argv.slice(2))
+let failed = false
+
+for (const { name, patch } of entries) {
+  const { errors, warnings } = validatePatch(patch)
+  const status = errors.length ? 'ошибки' : 'ок'
+  console.log(`${name}: ${status}${errors.length ? ` (${errors.length})` : ''}${warnings.length ? `, предупреждений ${warnings.length}` : ''}`)
+  errors.forEach((issue) => console.log(`  ✗ ${formatIssue(issue)}`))
+  warnings.forEach((issue) => console.log(`  ! ${formatIssue(issue)}`))
+  if (errors.length) failed = true
+}
+
+process.exit(failed ? 1 : 0)

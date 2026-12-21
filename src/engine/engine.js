@@ -11,7 +11,7 @@ import { createVoice } from './voices/index.js'
 import { createSequencer } from './sequencer.js'
 import { createConductor } from './conductor.js'
 import { createParticipation } from './participation.js'
-import { validatePatch } from './validate.js'
+import { validatePatch, formatIssue } from '../schema/validate.ts'
 
 // Движок модуляции.
 //
@@ -76,11 +76,11 @@ function sortModulators(modulators, routes) {
 
 function createEngine(patch, options = {}) {
   const { errors, warnings } = validatePatch(patch)
-  warnings.forEach((w) => console.warn(`[patch ${patch.meta?.id}] ${w}`))
+  warnings.forEach((w) => console.warn(`[patch ${patch.meta?.id}] ${formatIssue(w)}`))
 
   if (errors.length) {
     throw new Error(
-      `Патч ${patch.meta?.id} с ошибками:\n` + errors.map((e) => `— ${e}`).join('\n')
+      `Патч ${patch.meta?.id ?? '?'} с ошибками:\n` + errors.map((e) => `— ${formatIssue(e)}`).join('\n')
     )
   }
 
@@ -173,7 +173,7 @@ function createEngine(patch, options = {}) {
   })
 
   // Триггеры: событие модулятора запускает голос.
-  // { from: 'birds', to: 'birds', velocity?, note?: { source, low, high } }
+  // { from: 'birdDice', to: 'birds', velocity?, note?: { source, low, high } }
   // Нота — значение source, квантованное в лад патча в диапазоне [low, high].
   const triggers = (patch.triggers ?? []).map((spec, i) => {
     const name = `триггер #${i} ${spec.from} → ${spec.to}`

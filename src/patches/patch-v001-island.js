@@ -9,8 +9,7 @@
 // Модуляторы выдают 0…1. Связь (route) прибавляет к цели
 //   mode 'bi'  (по умолчанию): amount × (значение × 2 − 1), то есть ±amount
 //   mode 'uni':                amount × значение, то есть 0…amount
-// Цели вида 'голос.параметр'. Пока голоса не созданы, цели виртуальные:
-// значения считаются и видны в отладке, но звука не меняют.
+// Цели вида 'голос.параметр' (или 'модулятор.параметр', 'send.параметр').
 
 export default {
   meta: {
@@ -130,7 +129,7 @@ export default {
       interval: 4
     },
     {
-      id: 'turingBass',
+      id: 'turingWood',
       name: 'Turing-петля',
       label: 'ноты дерева',
       type: 'turing',
@@ -149,7 +148,7 @@ export default {
       rotate: 2
     },
     {
-      id: 'birds',
+      id: 'birdDice',
       name: 'Кубик 1/8',
       label: 'когда и чем поют птицы',
       type: 'dice',
@@ -162,11 +161,11 @@ export default {
     // Метамодуляция: модуляторы управляют друг другом
     { from: 'drift', to: 'surf.depth', amount: 0.3 },
     { from: 'drift', to: 'cicada.rate', amount: 0.4 },
-    { from: 'breath', to: 'turingBass.chance', amount: 0.08, mode: 'uni' },
+    { from: 'breath', to: 'turingWood.chance', amount: 0.08, mode: 'uni' },
     { from: 'tide', to: 'euclidWood.pulses', amount: 0.15 },
-    { from: 'wave', to: 'birds.chance', amount: 0.06 },
+    { from: 'wave', to: 'birdDice.chance', amount: 0.06 },
 
-    // Тембры (голоса появятся на следующих этапах)
+    // Тембры голосов
     { from: 'tide', to: 'acid.cutoff', amount: 0.35 },
     { from: 'tide', to: 'acid.resonance', amount: 0.2 },
     { from: 'tremor', to: 'acid.cutoff', amount: 0.05 },
@@ -177,8 +176,8 @@ export default {
     { from: 'drift', to: 'pad.detune', amount: 0.3 },
     { from: 'drift', to: 'pad.width', amount: 0.25 },
     { from: 'drift', to: 'send.reverbSize', amount: 0.2 },
-    // Лид: у костра (высокая энергия) фильтр раскрыт, у океана закрыт;
-    // «Волна» медленно гуляет срезом, «Дрейф» меняет перегруз
+    // Лид: в Пике (высокая энергия) фильтр раскрыт, в Брейке закрыт;
+    // LFO 13 тактов медленно гуляет срезом, Плавный рандом меняет перегруз
     { from: 'breath', to: 'lead.cutoff', amount: 0.25 },
     { from: 'wave', to: 'lead.cutoff', amount: 0.1 },
     { from: 'drift', to: 'lead.drive', amount: 0.15 },
@@ -198,9 +197,9 @@ export default {
   // note — значение source, квантованное в лад патча в диапазоне [low, high]
   triggers: [
     // Птицы поют, когда выпадает кубик; нота — тоже с кубика
-    { from: 'birds', to: 'birds', velocity: 0.8, note: { source: 'birds', low: 'C6', high: 'G7' } },
+    { from: 'birdDice', to: 'birds', velocity: 0.8, note: { source: 'birdDice', low: 'C6', high: 'G7' } },
     // Ритм дерева — евклидов, мелодия — медленно мутирующий Turing-регистр
-    { from: 'euclidWood', to: 'wood', velocity: 0.9, note: { source: 'turingBass', low: 'C3', high: 'G4' } },
+    { from: 'euclidWood', to: 'wood', velocity: 0.9, note: { source: 'turingWood', low: 'C3', high: 'G4' } },
     // Зип отмечает начало каждой 16-тактовой фразы (когда S&H 16 тактов берёт новое значение)
     { from: 'shHarmony', to: 'zap', velocity: 0.7 }
   ],
@@ -607,9 +606,9 @@ export default {
       'tremor.depth': { range: [-1, 0], returnBars: 4 },
       'surf.depth': { range: [-0.4, 0.3], returnBars: 8 },
       'cicada.rate': { range: [-0.4, 0.4], returnBars: 8 },
-      'turingBass.chance': { range: [-0.02, 0.35], returnBars: 16 },
+      'turingWood.chance': { range: [-0.02, 0.35], returnBars: 16 },
       'euclidWood.pulses': { range: [-0.15, 0.3], returnBars: 8 },
-      'birds.chance': { range: [-0.08, 0.3], returnBars: 8 },
+      'birdDice.chance': { range: [-0.08, 0.3], returnBars: 8 },
       'bass.cutoff': { range: [-0.1, 0.15], returnBars: 4 },
       'acid.cutoff': { range: [-0.2, 0.25], returnBars: 4 },
       'arp.cutoff': { range: [-0.25, 0.25], returnBars: 4 },
@@ -651,9 +650,9 @@ export default {
       cicada: [7, 1, 1, 1],
       shHarmony: [0, 2, 1, 1],
       shPattern: [1, 2, 1, 1],
-      turingBass: [2, 2, 1, 1],
+      turingWood: [2, 2, 1, 1],
       euclidWood: [3, 2, 1, 1],
-      birds: [4, 2, 1, 1]
+      birdDice: [4, 2, 1, 1]
     },
     voices: {
       kick: [0, 3, 1, 1],

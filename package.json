@@ -4,13 +4,15 @@
     "dev": "bun bun.config.dev.js",
     "clean": "rm -rf dist",
     "build": "bun run clean && bun run bun.config.prod.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "validate": "bun scripts/validate.ts"
   },
   "dependencies": {
     "classnames": "^2.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tone": "^15.1.22"
+    "tone": "^15.1.22",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
