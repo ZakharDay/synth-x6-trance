@@ -29,6 +29,7 @@ export default class Wall extends PureComponent {
     const { engine } = props
     this.geometry = buildGeometry(engine)
     this.root = React.createRef()
+    this.frame = React.createRef()
     this.stage = React.createRef()
     this.scale = 1
     this.drag = null
@@ -78,11 +79,15 @@ export default class Wall extends PureComponent {
     cancelAnimationFrame(this.frameRequest)
   }
 
+  // Стена вписывается по ширине окна; если она выше окна, страница
+  // прокручивается вниз. Рамка занимает место уже отмасштабированной сцены.
   resize = () => {
-    const { width, height } = this.geometry
-    const stageHeight = height + 130
-    this.scale = Math.min((window.innerWidth * 0.88) / width, (window.innerHeight * 0.84) / stageHeight)
-    this.stage.current.style.transform = `scale(${this.scale})`
+    const { width } = this.geometry
+    const stage = this.stage.current
+    this.scale = Math.min(1.6, (window.innerWidth * 0.88) / width)
+    stage.style.transform = `scale(${this.scale})`
+    this.frame.current.style.width = `${width * this.scale}px`
+    this.frame.current.style.height = `${stage.offsetHeight * this.scale}px`
   }
 
   collectViews() {
@@ -507,6 +512,7 @@ export default class Wall extends PureComponent {
 
     return (
       <div className="Wall" ref={this.root}>
+        <div className="Wall__frame" ref={this.frame}>
         <div className="Wall__stage" ref={this.stage} style={{ width }}>
           <div className="Wall__caption">
             <span>
@@ -515,16 +521,22 @@ export default class Wall extends PureComponent {
             <span data-caption-position>—</span>
           </div>
 
+          {this.renderStrip()}
+
           <div className="Wall__patch" style={{ width, height }}>
+            {this.geometry.rowLabels.map((label) => (
+              <div key={label.text} className="Wall__row" style={{ top: label.y }}>
+                {label.text}
+              </div>
+            ))}
             {Object.values(this.geometry.tiles).map((tile) => this.renderTile(tile))}
             {this.renderCables()}
           </div>
 
-          {this.renderStrip()}
-
           <div className="Wall__hint">
             тяните модуль вверх или вниз · коснитесь голоса · клик по фазе — переход · D — отладка · F — полный экран
           </div>
+        </div>
         </div>
       </div>
     )

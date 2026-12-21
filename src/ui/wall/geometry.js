@@ -1,35 +1,36 @@
-// Геометрия стены: плитки на сетке, джеки (входы слева, выходы справа)
+// Геометрия стены: плитки на сетке, джеки (входы сверху, выходы снизу)
 // и кабели между ними. Всё в «дизайнерских» пикселях патча; на экран стена
 // масштабируется целиком, поэтому координаты не зависят от размера окна.
 
-function tileRect([col, row, w, h], { cell: [cw, ch], gap }) {
+function tileRect([col, row, w, h], { cell: [cw, ch], gap, rowGap = gap }) {
   return {
     x: col * (cw + gap),
-    y: row * (ch + gap),
+    y: row * (ch + rowGap),
     w: w * cw + (w - 1) * gap,
-    h: h * ch + (h - 1) * gap
+    h: h * ch + (h - 1) * rowGap
   }
 }
 
-// Кабель с лёгким провисанием, как настоящий провод
+// Кабель выходит из нижнего края вниз и входит в верхний край сверху,
+// с лёгким провисанием, как настоящий провод
 function cablePath(a, b) {
-  const dx = b.x - a.x
-  const distance = Math.hypot(dx, b.y - a.y)
-  const sag = Math.min(70, 14 + distance * 0.12)
-  const reach = Math.max(28, Math.abs(dx) * 0.35)
+  const dy = b.y - a.y
+  const distance = Math.hypot(b.x - a.x, dy)
+  const reach = Math.max(30, Math.abs(dy) * 0.4, distance * 0.18)
+  const sag = Math.min(40, 8 + distance * 0.06)
 
   return (
     `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} ` +
-    `C ${(a.x + reach).toFixed(1)} ${(a.y + sag).toFixed(1)}, ` +
-    `${(b.x - reach).toFixed(1)} ${(b.y + sag).toFixed(1)}, ` +
+    `C ${a.x.toFixed(1)} ${(a.y + reach + sag).toFixed(1)}, ` +
+    `${b.x.toFixed(1)} ${(b.y - reach + sag).toFixed(1)}, ` +
     `${b.x.toFixed(1)} ${b.y.toFixed(1)}`
   )
 }
 
-// Точки вдоль края плитки между долями from и to её высоты
+// Точки вдоль края плитки между долями from и to её ширины
 function spread(rect, count, from, to) {
-  if (count === 1) return [rect.y + rect.h * ((from + to) / 2)]
-  return Array.from({ length: count }, (_, i) => rect.y + rect.h * (from + ((to - from) * i) / (count - 1)))
+  if (count === 1) return [rect.x + rect.w * ((from + to) / 2)]
+  return Array.from({ length: count }, (_, i) => rect.x + rect.w * (from + ((to - from) * i) / (count - 1)))
 }
 
 function buildGeometry(engine) {
@@ -99,7 +100,7 @@ function buildGeometry(engine) {
     }
   })
 
-  // Порядок джеков на краю: cv-входы сверху, триггер и аудио ниже
+  // Порядок джеков на краю: cv-входы слева, триггер и аудио правее
   const kindOrder = { cv: 0, gate: 1, audio: 2 }
 
   wires.forEach((wire) => {
@@ -123,11 +124,11 @@ function buildGeometry(engine) {
     tile.inputs.sort((a, b) => (isMixer ? busOrder(a.name) - busOrder(b.name) : kindOrder[a.kind] - kindOrder[b.kind]))
     tile.outputs.sort((a, b) => (isMixer ? busOrder(a.name) - busOrder(b.name) : kindOrder[a.kind] - kindOrder[b.kind]))
 
-    spread(rect, tile.inputs.length, 0.24, 0.84).forEach((y, i) => {
-      tile.inputs[i].point = { x: rect.x, y }
+    spread(rect, tile.inputs.length, 0.16, 0.84).forEach((x, i) => {
+      tile.inputs[i].point = { x, y: rect.y }
     })
-    spread(rect, tile.outputs.length, isMixer ? 0.24 : 0.38, isMixer ? 0.84 : 0.66).forEach((y, i) => {
-      tile.outputs[i].point = { x: rect.x + rect.w, y }
+    spread(rect, tile.outputs.length, isMixer ? 0.16 : 0.3, isMixer ? 0.84 : 0.7).forEach((x, i) => {
+      tile.outputs[i].point = { x, y: rect.y + rect.h }
     })
   })
 
@@ -150,13 +151,18 @@ function buildGeometry(engine) {
   })
 
   const { cols, rows, cell: [cw, ch], gap } = layout
+  const rowGap = layout.rowGap ?? gap
+
+  // Подписи рядов — в отступе над каждым рядом
+  const rowLabels = (layout.rowLabels ?? []).map((text, row) => ({ text, y: row * (ch + rowGap) }))
 
   return {
     tiles,
     cables,
     related,
+    rowLabels,
     width: cols * cw + (cols - 1) * gap,
-    height: rows * ch + (rows - 1) * gap
+    height: rows * ch + (rows - 1) * rowGap
   }
 }
 

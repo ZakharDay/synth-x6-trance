@@ -6,20 +6,26 @@
   position: fixed;
   inset: 0;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
+  padding: 48px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--wall);
   color: var(--text);
   user-select: none;
   -webkit-user-select: none;
 }
 
+/* Рамка держит место отмасштабированной сцены; margin: auto центрирует
+   её, пока стена помещается, и прижимает к верху, когда нужна прокрутка */
+.Wall__frame {
+  flex-shrink: 0;
+  margin: auto;
+}
+
 .Wall__stage {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  transform-origin: center center;
+  transform-origin: top left;
 }
 
 .Wall__caption {
@@ -41,6 +47,19 @@
 
 .Wall__patch {
   position: relative;
+  margin-top: 34px;
+}
+
+/* Подпись ряда — в отступе над рядом */
+.Wall__row {
+  position: absolute;
+  left: 0;
+  transform: translateY(-17px);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--label);
+  opacity: 0.55;
 }
 
 .Wall__hint {
@@ -628,7 +647,7 @@
 
 .Strip {
   position: relative;
-  margin-top: 18px;
+  margin-top: 4px;
   font-family: var(--font-mono);
   font-size: 8.5px;
 }
