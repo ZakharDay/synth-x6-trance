@@ -314,7 +314,7 @@ export default {
       name: 'Пэд',
       type: 'pad',
       channel: { bus: 'music', volume: -8, sends: { reverb: -10 } },
-      params: { cutoff: 1400, detune: 30, width: 0.6, attack: 0.8, release: 2.5 }
+      params: { cutoff: 1400, lowCut: 250, detune: 30, width: 0.6, attack: 0.8, release: 2.5 }
     },
 
     // Эффекты. manual — можно запустить кнопкой в отладке
@@ -462,8 +462,9 @@ export default {
       delay: { time: '8n.', feedback: 0.38, highpass: 300, lowpass: 3500, volume: -2 },
       reverb: { roomSize: 0.82, dampening: 3000, volume: -8 }
     },
-    // Музыкальная шина приседает от каждой бочки
-    sidechain: { source: 'kick', buses: ['music'], depth: 0.55, release: 0.2 },
+    // Музыкальная шина приседает от каждой бочки — мягко и коротко,
+    // чтобы не было «качелей» в низах
+    sidechain: { source: 'kick', buses: ['music'], depth: 0.35, release: 0.14 },
     master: {
       volume: 2,
       compressor: { threshold: -14, ratio: 2.5, attack: 0.01, release: 0.15 },

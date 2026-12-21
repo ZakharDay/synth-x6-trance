@@ -16,9 +16,12 @@ function createPad({ channel }) {
   synth.volume.value = -6
 
   const filter = new Tone.Filter({ type: 'lowpass', rolloff: -24, frequency: 1400, Q: 0.7 })
+  // Срез низов: пэд не должен лезть в зону баса. Иначе его приседание
+  // от sidechain на каждой доле слышно как провал баса
+  const lowCut = new Tone.Filter({ type: 'highpass', rolloff: -24, frequency: 220, Q: 0.7 })
   const widener = new Tone.StereoWidener({ width: 0.6 })
 
-  synth.chain(filter, widener, channel)
+  synth.chain(filter, lowCut, widener, channel)
 
   const hits = createHitLog()
   let lastSpread = 30
@@ -42,6 +45,14 @@ function createPad({ channel }) {
         lastSpread = v
         synth.set({ oscillator: { spread: v } })
       }
+    },
+    // Срез низов пэда, Гц
+    lowCut: {
+      min: 40,
+      max: 800,
+      curve: 'exp',
+      value: 220,
+      apply: (v, time) => lowCut.frequency.linearRampToValueAtTime(v, time)
     },
     width: {
       min: 0,
