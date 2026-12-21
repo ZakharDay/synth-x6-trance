@@ -199,6 +199,7 @@ function parseMelodic(spec) {
     // Исходные токены вариантов — их правит секвенсор на стене
     sources: sources.map((source) => source.trim().split(/\s+/)),
     labels: spec.labels ?? null,
+    defaultVariant: spec.defaultVariant ?? null,
     length,
     lengths,
     cycleOffsets,
@@ -356,6 +357,8 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
     groove.lanes.forEach(({ key, pattern }) => {
       if (pattern.kind === 'melodic' && pattern.variants.length > 1 && !variantLanes.some((l) => l.key === key)) {
         variantLanes.push({ key, count: pattern.variants.length, select: pattern.select, cycle: Boolean(pattern.cycle) })
+        // Вариант по умолчанию — как будто выбран в отладке
+        if (pattern.defaultVariant !== null) variantOverrides[key] = Math.min(pattern.defaultVariant, pattern.variants.length - 1)
       }
     })
   })

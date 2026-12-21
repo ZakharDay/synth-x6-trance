@@ -104,6 +104,11 @@
   background: var(--structure);
 }
 
+/* Энергия у дирижёра — тоньше линии секций */
+.Tile--conductor .Bar {
+  height: 1px;
+}
+
 .Wall__caption {
   display: flex;
   justify-content: space-between;
@@ -1531,7 +1536,7 @@
   flex-basis: 0;
   padding: 6px 2px 0;
   cursor: pointer;
-  border-top: 1px solid var(--tile-line);
+  border-top: 2px solid var(--tile-line);
   color: var(--label);
   transition:
     color 0.6s,
