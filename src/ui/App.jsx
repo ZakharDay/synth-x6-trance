@@ -1,10 +1,11 @@
 import React, { PureComponent } from 'react'
 
 import Button from '../components/Button/Button.jsx'
+import Wall from './wall/Wall.jsx'
 import DebugView from './DebugView.jsx'
 
-// Оболочка: экран запуска (браузер требует жест пользователя для звука),
-// затем отладочный экран фундамента. Финальный визуал — этап 6.
+// Оболочка: экран входа (браузер требует жест для звука), затем патч на стене.
+// Клавиши: D — отладочный экран, F — полный экран, пробел — play/stop.
 
 export default class App extends PureComponent {
   constructor(props) {
@@ -25,15 +26,32 @@ export default class App extends PureComponent {
   }
 
   handleKeydown = (e) => {
-    if (e.code === 'Space' && this.state.room === 'engine') {
-      e.preventDefault()
-      this.toggle()
+    const { room } = this.state
+    if (room === 'start' || e.metaKey || e.ctrlKey || e.altKey) return
+
+    switch (e.code) {
+      case 'Space':
+        e.preventDefault()
+        this.toggle()
+        break
+
+      case 'KeyD':
+        this.setState({ room: room === 'debug' ? 'wall' : 'debug' })
+        break
+
+      case 'KeyF':
+        if (document.fullscreenElement) {
+          document.exitFullscreen()
+        } else {
+          document.documentElement.requestFullscreen?.()
+        }
+        break
     }
   }
 
   handleStartClick = async () => {
     await this.props.engine.start()
-    this.setState({ room: 'engine', running: true })
+    this.setState({ room: 'wall', running: true })
   }
 
   toggle = async () => {
@@ -64,13 +82,10 @@ export default class App extends PureComponent {
       )
     }
 
-    return (
-      <DebugView
-        engine={engine}
-        patches={patches}
-        running={running}
-        onToggle={this.toggle}
-      />
-    )
+    if (room === 'debug') {
+      return <DebugView engine={engine} patches={patches} running={running} onToggle={this.toggle} />
+    }
+
+    return <Wall engine={engine} />
   }
 }

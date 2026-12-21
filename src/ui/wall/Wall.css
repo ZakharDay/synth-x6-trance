@@ -1,0 +1,680 @@
+/* Патч на стене. Размеры — в дизайнерских пикселях, сцена масштабируется целиком. */
+
+.Wall {
+  --cycle: 0;
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background: var(--wall);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.Wall__stage {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transform-origin: center center;
+}
+
+.Wall__caption {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--label);
+
+  i {
+    margin-left: 10px;
+    font-style: normal;
+    color: var(--label);
+    opacity: 0.6;
+  }
+}
+
+.Wall__patch {
+  position: relative;
+}
+
+.Wall__hint {
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  text-align: center;
+  color: var(--label);
+  opacity: 0.45;
+}
+
+/* Плитка */
+
+.Tile {
+  --v: 0;
+  --phase: 0;
+  --flash: 0;
+  --hit: 0;
+  --touch: 0;
+
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 7px 8px 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--tile);
+  transition:
+    opacity 0.35s,
+    background-color 0.2s;
+}
+
+.Tile.is-touchable {
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.Tile.is-playable {
+  cursor: pointer;
+  touch-action: none;
+}
+
+.Tile.is-touchable:hover,
+.Tile.is-playable:hover {
+  background: #131821;
+}
+
+.Tile.is-silent {
+  opacity: 0.3;
+}
+
+.Tile.is-fired {
+  animation: tile-fired 0.6s ease-out;
+}
+
+.Tile.is-denied {
+  animation: tile-denied 0.4s ease-out;
+}
+
+@keyframes tile-fired {
+  from {
+    box-shadow: inset 0 0 0 1px var(--audio);
+  }
+  to {
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+@keyframes tile-denied {
+  from {
+    box-shadow: inset 0 0 0 1px var(--tile-line);
+  }
+  to {
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+.Tile__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.Tile__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+
+.Tile__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  color: var(--label);
+}
+
+.Tile__foot,
+.Tile__readout {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  white-space: nowrap;
+  color: var(--label);
+}
+
+.Tile__readout {
+  color: var(--text);
+}
+
+.Tile__extra {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--label);
+}
+
+/* Полоска значения и метка касания */
+
+.Bar {
+  position: relative;
+  flex-shrink: 0;
+  height: 2px;
+  margin-top: 5px;
+  background: var(--tile-line);
+}
+
+.Bar__fill {
+  height: 100%;
+  background: var(--cv);
+  transform: scaleX(var(--v));
+  transform-origin: left;
+}
+
+.Bar__touch {
+  position: absolute;
+  top: -3px;
+  left: calc(50% + var(--touch) * 50%);
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  background: var(--gate);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.Tile.is-touched .Bar__touch {
+  opacity: 1;
+}
+
+.Tile.is-touched .Tile__name {
+  color: var(--gate);
+}
+
+/* Фазор: точка бежит по кругу с фазой модулятора */
+
+.Phasor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 2px 0;
+  overflow: visible;
+}
+
+.Phasor__ring {
+  fill: none;
+  stroke: var(--tile-line);
+  stroke-width: 1.2;
+}
+
+.Phasor__glyph {
+  fill: none;
+  stroke: var(--label);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.Phasor__hand {
+  transform: rotate(calc(var(--phase) * 360deg));
+}
+
+.Phasor__line {
+  stroke: var(--cv);
+  stroke-width: 0.8;
+  opacity: 0.3;
+}
+
+.Phasor__dot {
+  fill: var(--cv);
+}
+
+.Tile--sampleHold .Phasor__dot,
+.Tile--dice .Phasor__dot {
+  fill: color-mix(in srgb, var(--cv), var(--gate) calc(var(--flash) * 100%));
+}
+
+.Tile--audioLfo .Phasor__line {
+  opacity: 0.6;
+}
+
+/* Дыхание: большой круг цикла с фазами */
+
+.Breath {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 4px 0;
+  overflow: visible;
+}
+
+.Breath__arc {
+  fill: none;
+  stroke: var(--tile-line);
+  stroke-width: 2.4;
+  transition: stroke 0.6s;
+}
+
+.Breath__phase.is-current .Breath__arc {
+  stroke: var(--structure);
+}
+
+.Breath__energy {
+  fill: none;
+  stroke: var(--cv);
+  stroke-width: 1.2;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  transform: rotate(-90deg);
+  opacity: 0.8;
+}
+
+.Breath__dot {
+  fill: var(--text-bright);
+}
+
+.Breath__phaseName {
+  fill: var(--text-bright);
+  font-family: var(--font-ui);
+  font-size: 8px;
+  text-anchor: middle;
+}
+
+.Breath__energyText {
+  fill: var(--label);
+  font-family: var(--font-mono);
+  font-size: 5.5px;
+  text-anchor: middle;
+}
+
+/* Turing: биты регистра */
+
+.Bits {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin: auto 0;
+}
+
+.Bits__bit {
+  height: 10px;
+  background: var(--tile-line);
+  transition: background-color 0.12s;
+
+  &.is-on {
+    background: var(--gate);
+  }
+}
+
+/* Евклидов ритм */
+
+.Euclid {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 2px 0;
+}
+
+.Euclid__step {
+  fill: var(--tile-line);
+
+  &.is-hit {
+    fill: color-mix(in srgb, var(--gate) 55%, var(--tile));
+  }
+
+  &.is-current {
+    stroke: var(--text-bright);
+    stroke-width: 1.2;
+  }
+}
+
+/* Кубик */
+
+.Dice {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+}
+
+.Dice__face {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--tile-line);
+  border-radius: 3px;
+  background: var(--gate);
+  opacity: calc(0.08 + var(--flash) * 0.92);
+}
+
+/* Голос */
+
+.Voice {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.Voice__hit {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--audio);
+  opacity: calc(0.1 + var(--hit) * 0.9);
+}
+
+.Voice__params {
+  display: flex;
+  gap: 8px;
+}
+
+.Knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.Knob__track,
+.Knob__value {
+  fill: none;
+  stroke-width: 2;
+  transform: rotate(-90deg);
+}
+
+.Knob__track {
+  stroke: var(--tile-line);
+}
+
+.Knob__value {
+  stroke: var(--cv);
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+}
+
+/* Часы */
+
+.Clock {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.Clock__position {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  color: var(--text-bright);
+}
+
+.Clock__beats {
+  display: flex;
+  gap: 4px;
+}
+
+.Clock__beat {
+  width: 14px;
+  height: 3px;
+  background: var(--tile-line);
+
+  &.is-on {
+    background: var(--structure);
+  }
+}
+
+/* Форма */
+
+.Form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.Form__phase {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  color: var(--structure);
+}
+
+.Form__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--label);
+
+  b {
+    margin-right: 6px;
+    font-weight: 400;
+    color: var(--text-bright);
+  }
+}
+
+.Form__mode {
+  margin-left: auto;
+  color: var(--gate);
+}
+
+.Tile--form .Bar__fill {
+  background: var(--structure);
+}
+
+/* Метры */
+
+.Meters {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 0;
+  margin-top: 10px;
+}
+
+.Meters__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--label);
+}
+
+.Meter {
+  --v: 0;
+
+  position: relative;
+  flex: 1;
+  width: 4px;
+  background: var(--tile-line);
+}
+
+.Meter__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--audio);
+  transform: scaleY(var(--v));
+  transform-origin: bottom;
+}
+
+.Send {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  margin: 8px 0 4px;
+}
+
+.Master {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 12px;
+  min-height: 0;
+  margin: 14px 0 8px;
+}
+
+.Meter--master {
+  flex: none;
+  width: 6px;
+  height: 100%;
+
+  .Meter__fill {
+    background: var(--gate);
+  }
+}
+
+.Master__value {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--text-bright);
+}
+
+/* Кабели */
+
+.Cables {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.Cable {
+  --sig: 0;
+
+  fill: none;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-opacity: calc(0.18 + var(--sig) * 0.62);
+  transition: stroke-opacity 0.25s;
+}
+
+.Cable--cv {
+  stroke: var(--cv);
+}
+
+.Cable--gate {
+  stroke: var(--gate);
+  stroke-opacity: calc(0.2 + var(--sig) * 0.8);
+}
+
+.Cable--audio {
+  stroke: var(--audio);
+  stroke-width: 0.9;
+  stroke-opacity: calc(0.07 + var(--sig) * 0.45);
+}
+
+.Jack {
+  fill: var(--wall);
+  stroke-width: 1.1;
+}
+
+.Jack--cv {
+  stroke: var(--cv);
+}
+
+.Jack--gate {
+  stroke: var(--gate);
+}
+
+.Jack--audio {
+  stroke: var(--audio);
+}
+
+/* Фокус: модуль и его связи, остальное отступает */
+
+.Wall.has-focus .Tile:not(.is-related) {
+  opacity: 0.25;
+}
+
+.Wall.has-focus .Cable:not(.is-related) {
+  stroke-opacity: 0.03;
+}
+
+.Wall.has-focus .Jack {
+  opacity: 0.25;
+}
+
+.Wall.has-focus .Cable.is-related {
+  stroke-width: 1.7;
+  stroke-opacity: calc(0.55 + var(--sig) * 0.45);
+}
+
+/* Полоса фаз */
+
+.Strip {
+  position: relative;
+  margin-top: 18px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+}
+
+.Strip__track {
+  display: flex;
+  gap: 2px;
+}
+
+.Strip__segment {
+  flex-basis: 0;
+  padding: 6px 2px 0;
+  border-top: 1px solid var(--tile-line);
+  color: var(--label);
+  transition:
+    color 0.6s,
+    border-color 0.6s;
+
+  &.is-current {
+    border-top-color: var(--structure);
+    color: var(--text-bright);
+  }
+}
+
+.Strip__cursor {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 100%;
+  height: 7px;
+  transform: translateX(calc(var(--cycle) * 100%));
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    width: 2px;
+    height: 7px;
+    background: var(--text-bright);
+  }
+}
+
+.Strip__scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--tile-line);
+}

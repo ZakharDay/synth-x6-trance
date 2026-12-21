@@ -447,7 +447,7 @@ export default class DebugView extends PureComponent {
               </a>
             ))}
           </span>
-          <span>отладочный экран · этап 5: форма · клик по фазе — переход</span>
+          <span>отладка · клик по фазе — переход · D — назад к стене</span>
         </footer>
       </div>
     )

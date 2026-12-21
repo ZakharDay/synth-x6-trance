@@ -484,6 +484,85 @@ export default {
     }
   },
 
-  // Участие зрителя — этап 6
-  participation: {}
+  // Участие зрителя: вмешаться можно, переписать высказывание — нет.
+  // controls — какие параметры можно тянуть и в каких пределах (доли 0…1),
+  // returnBars — за сколько тактов после касания всё вернётся к замыслу.
+  // events — какие голоса можно запустить касанием и как часто (cooldown, такты).
+  // Темп, лад, фазы, бочка и «Дыхание» неприкосновенны.
+  participation: {
+    controls: {
+      'tide.depth': { range: [-0.7, 0], returnBars: 8 },
+      'wave.depth': { range: [-0.7, 0], returnBars: 8 },
+      'drift.depth': { range: [-0.7, 0], returnBars: 8 },
+      'pendulum.depth': { range: [-1, 0], returnBars: 8 },
+      'tremor.depth': { range: [-1, 0], returnBars: 4 },
+      'surf.depth': { range: [-0.4, 0.3], returnBars: 8 },
+      'cicada.rate': { range: [-0.4, 0.4], returnBars: 8 },
+      'turingBass.chance': { range: [-0.02, 0.35], returnBars: 16 },
+      'euclidWood.pulses': { range: [-0.15, 0.3], returnBars: 8 },
+      'birds.chance': { range: [-0.08, 0.3], returnBars: 8 },
+      'bass.cutoff': { range: [-0.1, 0.15], returnBars: 4 },
+      'acid.cutoff': { range: [-0.2, 0.25], returnBars: 4 },
+      'arp.cutoff': { range: [-0.25, 0.25], returnBars: 4 },
+      'hook.cutoff': { range: [-0.25, 0.15], returnBars: 4 },
+      'pad.cutoff': { range: [-0.25, 0.25], returnBars: 8 },
+      'ocean.level': { range: [-0.3, 0.3], returnBars: 8 },
+      'cicadas.level': { range: [-0.3, 0.3], returnBars: 8 }
+    },
+    events: {
+      birds: { cooldown: 1, note: { low: 'C6', high: 'G7' } },
+      wood: { cooldown: 0.5, note: { low: 'C3', high: 'G4' } },
+      zap: { cooldown: 4 }
+    }
+  },
+
+  // Патч на стене: плитки на сетке [колонка, ряд, ширина, высота].
+  // Поток сигнала слева направо: модуляторы → логика → голоса → микшер.
+  layout: {
+    cols: 11,
+    rows: 4,
+    cell: [92, 116],
+    gap: 3,
+    modulators: {
+      breath: [0, 0, 2, 2],
+      tide: [2, 0, 1, 1],
+      wave: [2, 1, 1, 1],
+      drift: [0, 2, 1, 1],
+      pendulum: [1, 2, 1, 1],
+      tremor: [2, 2, 1, 1],
+      surf: [0, 3, 1, 1],
+      cicada: [1, 3, 1, 1],
+      shHarmony: [3, 0, 1, 1],
+      shPattern: [4, 0, 1, 1],
+      turingBass: [3, 1, 2, 1],
+      euclidWood: [3, 2, 1, 1],
+      birds: [4, 2, 1, 1]
+    },
+    voices: {
+      kick: [5, 0, 1, 1],
+      bass: [6, 0, 1, 1],
+      hats: [7, 0, 1, 1],
+      tick: [8, 0, 1, 1],
+      clap: [5, 1, 1, 1],
+      snare: [6, 1, 1, 1],
+      wood: [7, 1, 1, 1],
+      zap: [8, 1, 1, 1],
+      acid: [5, 2, 1, 1],
+      arp: [6, 2, 1, 1],
+      hook: [7, 2, 1, 1],
+      pad: [8, 2, 1, 1],
+      ocean: [5, 3, 1, 1],
+      cicadas: [6, 3, 1, 1],
+      birds: [7, 3, 1, 1],
+      riser: [8, 3, 1, 1]
+    },
+    system: {
+      clock: [2, 3, 1, 1],
+      form: [3, 3, 2, 1],
+      buses: [9, 0, 1, 2],
+      delay: [10, 0, 1, 1],
+      reverb: [10, 1, 1, 1],
+      master: [9, 2, 2, 2]
+    }
+  }
 }

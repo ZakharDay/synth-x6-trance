@@ -54,6 +54,16 @@ function createMixer(mix = {}) {
     buses[id] = bus
   })
 
+  // Метры шин и возвратов — для интерфейса
+  const meters = {}
+
+  function attachMeter(id, node) {
+    meters[id] = new Tone.Meter({ smoothing: 0.7 })
+    node.connect(meters[id])
+  }
+
+  Object.entries(buses).forEach(([id, bus]) => attachMeter(id, bus))
+
   // Send-эффекты. Каналы голосов отправляют в них сигнал по имени.
   const sendsSpec = mix.sends ?? {}
   const returns = {}
@@ -72,6 +82,9 @@ function createMixer(mix = {}) {
   const reverb = new Tone.Freeverb({ roomSize: reverbSpec.roomSize, dampening: reverbSpec.dampening, wet: 1 })
   returns.reverb = new Tone.Channel({ ...STEREO, volume: reverbSpec.volume })
   reverbIn.chain(reverbHigh, reverb, returns.reverb, master)
+
+  attachMeter('delay', returns.delay)
+  attachMeter('reverb', returns.reverb)
 
   const channels = {}
 
@@ -152,6 +165,11 @@ function createMixer(mix = {}) {
     return meter.getValue()
   }
 
+  // Уровень шины или возврата send-эффекта, дБ
+  function levelOf(id) {
+    return meters[id] ? meters[id].getValue() : -Infinity
+  }
+
   return {
     master,
     buses,
@@ -164,7 +182,8 @@ function createMixer(mix = {}) {
     duck,
     setMute,
     isMuted,
-    level
+    level,
+    levelOf
   }
 }
 

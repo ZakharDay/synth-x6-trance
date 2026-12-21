@@ -10,6 +10,7 @@ import { createMixer } from './mixer.js'
 import { createVoice } from './voices/index.js'
 import { createSequencer } from './sequencer.js'
 import { createConductor } from './conductor.js'
+import { createParticipation } from './participation.js'
 import { validatePatch } from './validate.js'
 
 // Движок модуляции.
@@ -197,6 +198,41 @@ function createEngine(patch, options = {}) {
     return { from: spec.from, to: spec.to, voice: voices[spec.to], velocity: spec.velocity ?? 1, note }
   })
 
+  // Участие зрителя: параметры голосов, которых касается зритель,
+  // должны применяться каждый тик, даже если на них нет связей
+  const participation = createParticipation(patch.participation)
+
+  participation.paths.forEach((path) => {
+    const [owner, param] = path.split('.')
+    const modulator = modulatorById.get(owner)
+
+    if (modulator) {
+      if (!(param in modulator.impl.params)) {
+        console.warn(`[participation] у модулятора ${owner} нет параметра ${param}`)
+      }
+    } else if (!params.has(path)) {
+      console.warn(`[participation] нет параметра ${path}`)
+    } else if (!targetRoutes.has(path)) {
+      targetRoutes.set(path, [])
+    }
+  })
+
+  Object.keys(participation.events).forEach((voiceId) => {
+    if (!voices[voiceId]) console.warn(`[participation] нет голоса ${voiceId} для события`)
+  })
+
+  const eventNotes = {}
+  Object.entries(participation.events).forEach(([voiceId, event]) => {
+    if (event.note) {
+      eventNotes[voiceId] = {
+        root: patch.meta.root,
+        scale: patch.meta.scale,
+        low: noteToMidi(event.note.low),
+        high: noteToMidi(event.note.high)
+      }
+    }
+  })
+
   const targetPaths = [...targetRoutes.keys()]
   const missingWarned = new Set()
 
@@ -220,7 +256,8 @@ function createEngine(patch, options = {}) {
       extras: {},
       modParams: {},
       targets: {},
-      triggers: {}
+      triggers: {},
+      participation: {}
     }
 
     // 1. Модуляторы
@@ -233,7 +270,11 @@ function createEngine(patch, options = {}) {
         ;(routesByParam[param] ?? []).forEach((route) => {
           norm += contribution(route, values[route.from])
         })
-        resolved[param] = clamp01(norm)
+
+        const touch = participation.offsetAt(`${id}.${param}`, bars)
+        if (touch) frame.participation[`${id}.${param}`] = touch
+
+        resolved[param] = clamp01(norm + touch)
       })
 
       const { value, phase, gate, trigger, ...extra } = impl.compute(
@@ -275,7 +316,11 @@ function createEngine(patch, options = {}) {
         })
       }
 
-      norm = clamp01(norm)
+      // Касание зрителя работает и при выключенной модуляции
+      const touch = participation.offsetAt(path, bars)
+      if (touch) frame.participation[path] = touch
+
+      norm = clamp01(norm + touch)
 
       if (param) {
         const real = mapNormalized(norm, param)
@@ -320,6 +365,7 @@ function createEngine(patch, options = {}) {
     history.clear()
     sequencer.reset()
     conductor.reset()
+    participation.reset()
     modulators.forEach((m) => m.impl.reset())
   }
 
@@ -333,6 +379,30 @@ function createEngine(patch, options = {}) {
   function currentStep() {
     if (!running) return null
     return sequencer.stateAt(clock.audibleTime())
+  }
+
+  // Зритель касается параметра: amount −1…1 внутри авторского диапазона
+  function touch(path, amount) {
+    if (!running) return
+    participation.set(path, amount, clock.barsAt(clock.transport.now()))
+  }
+
+  function untouch(path) {
+    participation.release(path, clock.barsAt(clock.transport.now()))
+  }
+
+  // Событие зрителя: голос в сетке, не чаще авторской паузы
+  function fireEvent(voiceId) {
+    if (!running) return false
+    if (!conductor.isActive(voiceId) && !participation.events[voiceId]?.always) return false
+    if (!participation.claimEvent(voiceId, clock.barsAt(clock.transport.now()))) return false
+
+    const scale = eventNotes[voiceId]
+    fire(voiceId, {
+      value: Math.random(),
+      note: scale ? quantize(Math.random(), scale) : undefined
+    })
+    return true
   }
 
   // Перейти на такт (отладка)
@@ -384,6 +454,11 @@ function createEngine(patch, options = {}) {
     fire,
     seek,
     currentForm,
+    touch,
+    untouch,
+    fireEvent,
+    participation,
+    triggerSpecs: triggers.map(({ from, to }) => ({ from, to })),
     setConductor: (on) => conductor.setEnabled(on, clock.transport.now()),
     isConductorOn: conductor.isEnabled
   }
