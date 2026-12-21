@@ -3,6 +3,7 @@ import React, { PureComponent } from 'react'
 import { buildGeometry } from './geometry.js'
 import { ModTile, VoiceTile, SystemTile } from './Tiles.jsx'
 import { euclidHit } from '../../engine/mod/euclid.js'
+import SequencerTile from './Sequencer.jsx'
 
 // Патч на стене. Компактный блок плиток в центре чёрного экрана,
 // поверх — SVG-кабели по типам сигнала, под ним — полоса фаз.
@@ -30,6 +31,8 @@ export default class Wall extends PureComponent {
     this.geometry = buildGeometry(engine)
     this.root = React.createRef()
     this.frame = React.createRef()
+    // Плитки секвенсоров обновляются из цикла кадров
+    this.sequencers = {}
     this.stage = React.createRef()
     this.scale = 1
     this.drag = null
@@ -231,6 +234,8 @@ export default class Wall extends PureComponent {
 
     const form = engine.currentForm()
     const step = engine.currentStep()
+
+    Object.values(this.sequencers).forEach((tile) => tile?.tick(step))
     const { structure } = frame
     const controls = engine.participation.controls
 
@@ -421,7 +426,9 @@ export default class Wall extends PureComponent {
 
     let content = null
 
-    if (kind === 'mod') {
+    if (kind === 'seq') {
+      content = <SequencerTile ref={(el) => (this.sequencers[id] = el)} engine={engine} voice={id} spec={spec} />
+    } else if (kind === 'mod') {
       content = <ModTile spec={spec} phases={engine.structure.phases} cycleBars={engine.structure.cycleBars} />
     } else if (kind === 'voice') {
       content = <VoiceTile id={id} spec={spec} params={this.knobs[id]} />

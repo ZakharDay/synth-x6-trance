@@ -131,6 +131,10 @@ function createEngine(patch, options = {}) {
     voices,
     grooves: patch.grooves ?? {},
     phases: patch.structure.phases,
+    // Какие слои звучат в каждой фазе — чтобы подписать редактируемые секвенции
+    layers: Object.fromEntries(Object.entries(patch.conductor?.phases ?? {}).map(([id, phase]) => [id, phase.layers])),
+    // Голоса, чьи секвенции можно править на стене
+    editable: Object.keys(patch.layout?.sequencers ?? {}),
     key: { root: patch.meta.root, scale: patch.meta.harmonyScale ?? 'minor' },
     // Значения модуляторов для выбора вариантов (гармония, узоры)
     getValues: (time) => history.at(time)?.values,

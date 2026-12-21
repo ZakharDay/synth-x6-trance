@@ -1,4 +1,4 @@
-import { noteToMidi, degreeToMidi, NOTE_NAMES } from './mod/utils.js'
+import { noteToMidi, degreeToMidi, midiToNote, NOTE_NAMES } from './mod/utils.js'
 import { createHistory } from './history.js'
 
 // Секвенсер: шаг — шестнадцатая. На каждом шаге выбирает грув (A/B),
@@ -44,6 +44,48 @@ import { createHistory } from './history.js'
 
 const STEPS_PER_BAR = 16
 const VELOCITY = { X: 1, x: 0.75, o: 0.45 }
+const VELOCITY_CHAR = [[1, 'X'], [0.75, 'x'], [0.45, 'o']]
+
+function velocityChar(velocity) {
+  if (!velocity) return '.'
+  return VELOCITY_CHAR.find(([v]) => Math.abs(v - velocity) < 0.01)?.[1] ?? 'x'
+}
+
+// Строки шагов и высот по тактам — в той же записи, что в патче
+function stepsText(velocities) {
+  const bars = []
+  for (let i = 0; i < velocities.length; i += STEPS_PER_BAR) {
+    const bar = velocities.slice(i, i + STEPS_PER_BAR).map(velocityChar).join('')
+    bars.push(bar.replace(/(.{4})(?=.)/g, '$1 '))
+  }
+  return bars
+}
+
+function pitchesText(velocities, notes) {
+  const bars = []
+  for (let i = 0; i < velocities.length; i += STEPS_PER_BAR) {
+    const tokens = velocities.slice(i, i + STEPS_PER_BAR).map((v, j) => (v ? String(notes[i + j] ?? 0) : '.'))
+    const beats = []
+    for (let b = 0; b < tokens.length; b += 4) beats.push(tokens.slice(b, b + 4).join(' '))
+    bars.push(beats.join('   '))
+  }
+  return bars
+}
+
+function tokensText(tokens) {
+  const bars = []
+  for (let i = 0; i < tokens.length; i += STEPS_PER_BAR) {
+    const beats = []
+    for (let b = i; b < Math.min(i + STEPS_PER_BAR, tokens.length); b += 4) beats.push(tokens.slice(b, b + 4).join(' '))
+    bars.push(beats.join('   '))
+  }
+  return bars
+}
+
+function joinedLines(name, lines, indent) {
+  if (lines.length === 1) return `${indent}${name}: '${lines[0]}'`
+  return `${indent}${name}: [\n${lines.map((line) => `${indent}  '${line}'`).join(',\n')}\n${indent}].join(' ')`
+}
 const TOKEN = /^(-?\d+)([#b]?)([\^~]*)$/
 
 function compactSteps(steps) {
@@ -154,6 +196,9 @@ function parseMelodic(spec) {
 
   return {
     kind: 'melodic',
+    // Исходные токены вариантов — их правит секвенсор на стене
+    sources: sources.map((source) => source.trim().split(/\s+/)),
+    labels: spec.labels ?? null,
     length,
     lengths,
     cycleOffsets,
@@ -278,7 +323,7 @@ function arpIndex(mode, counter, size) {
   }
 }
 
-function createSequencer({ clock, structure, voices, grooves, phases, key, getValues, conductor }) {
+function createSequencer({ clock, structure, voices, grooves, phases, layers = {}, editable = [], key, getValues, conductor }) {
   const parsed = parseGrooves(grooves)
   const grooveIds = Object.keys(parsed)
   const history = createHistory(256)
@@ -312,6 +357,163 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
       }
     })
   })
+
+  // Редактируемые секвенции (бас, арпеджио): шаги можно менять вживую
+  // на стене, а текст секвенций скопировать, чтобы перенести в патч.
+  // Правка меняет разобранный паттерн на месте — до перезагрузки.
+  const sequences = []
+
+  Object.values(parsed).forEach((groove) => {
+    groove.lanes.forEach(({ key: laneKey, voice, pattern }) => {
+      if (!editable.includes(voice)) return
+
+      // Фазы этого грува, где голос вообще звучит
+      const groovePhases = phases.filter((phase) => phase.groove === groove.id && (!layers[phase.id] || layers[phase.id].includes(voice)))
+
+      const add = (phaseKey, target, phaseList) => {
+        if (target.kind === 'melodic') {
+          sequences.push(melodicSequence(groove, laneKey, voice, phaseKey, target, phaseList))
+          return
+        }
+        if (target.kind !== 'drum' && target.kind !== 'arp') return
+        sequences.push({
+          id: `${groove.id}:${laneKey}:${phaseKey}`,
+          voice,
+          laneKey,
+          groove: groove.id,
+          phaseKey,
+          phases: phaseList.map((phase) => phase.id),
+          title: phaseList.map((phase) => phase.name).join(' · ') || `грув ${groove.id}`,
+          pattern: target,
+          original: JSON.stringify(snapshot(target)),
+          modes: target.kind === 'arp' ? target.modes : null
+        })
+      }
+
+      if (pattern.kind === 'byPhase') {
+        Object.entries(pattern.byPhase).forEach(([phaseId, target]) => {
+          add(phaseId, target, groovePhases.filter((phase) => phase.id === phaseId))
+        })
+        if (pattern.fallback) {
+          add('default', pattern.fallback, groovePhases.filter((phase) => !pattern.byPhase[phase.id]))
+        }
+      } else {
+        add('*', pattern, groovePhases)
+      }
+    })
+  })
+
+  // Мелодия: вкладки — варианты, ноты — токены (ступень, длина, ^ и ~)
+  function melodicSequence(groove, laneKey, voice, phaseKey, pattern, phaseList) {
+    // Подпись строки: имя ноты, если ступени от тоники (лид), иначе ступень
+    const noteName = (row) => {
+      if (pattern.transpose) return null
+      const match = /^(-?\d+)([#b]?)$/.exec(row)
+      if (!match) return null
+      const base = keyRootClass + (pattern.octave + 1) * 12
+      const alter = match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0
+      return midiToNote(degreeToMidi(base, Number(match[1]), key) + alter)
+    }
+
+    return {
+      id: `${groove.id}:${laneKey}:${phaseKey}`,
+      kind: 'melodic',
+      voice,
+      laneKey,
+      groove: groove.id,
+      phaseKey,
+      phases: phaseList.map((phase) => phase.id),
+      title: phaseList.map((phase) => phase.name).join(' · ') || `грув ${groove.id}`,
+      pattern,
+      transpose: pattern.transpose,
+      variantLabels: pattern.sources.map((_, i) => pattern.labels?.[i] ?? `вариант ${i + 1}`),
+      noteName,
+      original: JSON.stringify(pattern.sources)
+    }
+  }
+
+  function snapshot(pattern) {
+    if (pattern.kind === 'melodic') return pattern.sources
+    return { velocities: [...pattern.velocities], notes: { ...(pattern.notes ?? {}) }, mode: pattern.modeOverride ?? null }
+  }
+
+  function findSequence(id) {
+    const sequence = sequences.find((s) => s.id === id)
+    if (!sequence) throw new Error(`Секвенция ${id} не найдена`)
+    return sequence
+  }
+
+  // Шаг секвенции: velocity 0 — пауза; note — сдвиг от корня (только бас)
+  function setStep(id, index, { velocity, note }) {
+    const { pattern } = findSequence(id)
+    if (index < 0 || index >= pattern.length) return
+    pattern.velocities[index] = velocity
+    if (pattern.notes && note !== undefined) pattern.notes[index] = note
+  }
+
+  // Режим арпеджио: null — выбирает модулятор, как в патче
+  function setArpMode(id, mode) {
+    const { pattern } = findSequence(id)
+    pattern.modeOverride = mode
+  }
+
+  // Мелодия: заменить токены варианта (длина варианта не меняется)
+  function setVariantTokens(id, variantIndex, tokens) {
+    const { pattern } = findSequence(id)
+    if (tokens.length !== pattern.lengths[variantIndex]) throw new Error('Мелодия: длина варианта изменилась')
+    pattern.variants[variantIndex] = parseTokens(tokens.join(' '))
+    pattern.sources[variantIndex] = [...tokens]
+  }
+
+  // Вернуть секвенцию к записи в патче
+  function resetSequence(id) {
+    const sequence = findSequence(id)
+    const original = JSON.parse(sequence.original)
+
+    if (sequence.kind === 'melodic') {
+      original.forEach((tokens, i) => setVariantTokens(id, i, tokens))
+      return
+    }
+
+    sequence.pattern.velocities.splice(0, Infinity, ...original.velocities)
+    if (sequence.pattern.notes) {
+      Object.keys(sequence.pattern.notes).forEach((k) => delete sequence.pattern.notes[k])
+      Object.entries(original.notes).forEach(([k, v]) => (sequence.pattern.notes[k] = v))
+    }
+    sequence.pattern.modeOverride = original.mode
+  }
+
+  function isEdited(id) {
+    const sequence = findSequence(id)
+    return JSON.stringify(snapshot(sequence.pattern)) !== sequence.original
+  }
+
+  // Текст секвенций в записи патча — только шаги, высоты и режим
+  function exportSequences() {
+    const blocks = sequences.map((sequence) => {
+      const { pattern } = sequence
+      const head = `// ${sequence.voice} · грув ${sequence.groove} · ${sequence.phaseKey === '*' ? 'все фазы' : sequence.phaseKey} (${sequence.title})${isEdited(sequence.id) ? ' · изменено' : ''}`
+      const lines = pattern.velocities ? [joinedLines('steps', stepsText(pattern.velocities), '  ')] : []
+
+      if (pattern.kind === 'melodic') {
+        const variants = pattern.sources.map((tokens, i) => {
+          const bars = tokensText(tokens).map((line) => `      '${line}'`)
+          return `    // ${i + 1}. ${sequence.variantLabels[i]}\n    [\n${bars.join(',\n')}\n    ].join(' ')`
+        })
+        return `${head}\n{\n  variants: [\n${variants.join(',\n')}\n  ]${pattern.cycle ? `,\n  cycle: [${pattern.cycle.join(', ')}]` : ''}${pattern.select ? `,\n  select: '${pattern.select}'` : ''}\n}`
+      }
+
+      if (pattern.kind === 'drum') {
+        lines.push(joinedLines('pitches', pitchesText(pattern.velocities, pattern.notes), '  '))
+      } else {
+        lines.push(`  mode: ${pattern.modeOverride ? `'${pattern.modeOverride}'` : `'auto' // ${pattern.select ?? 'нет select'}: ${pattern.modes.join(', ')}`}`)
+      }
+
+      return `${head}\n{\n${lines.join(',\n')}\n}`
+    })
+
+    return blocks.join('\n\n')
+  }
 
   function checkLanes() {
     Object.values(parsed).forEach((groove) => {
@@ -383,6 +585,8 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
           position = index % pattern.lengths[variantIndex]
         }
 
+        context.lanes[laneKey] = { variant: variantIndex, position }
+
         const variant = pattern.variants[variantIndex]
         const event = variant[position]
         if (!event) return
@@ -429,7 +633,8 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
           })
         }
 
-        const mode = pattern.modes[pick(pattern.modes.length, values[pattern.select])]
+        const mode = pattern.modeOverride ?? pattern.modes[pick(pattern.modes.length, values[pattern.select])]
+        context.arpMode = mode
 
         target.trigger(time, {
           velocity,
@@ -467,6 +672,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
       phaseId: position.phaseId,
       // Шаг от начала текущей фазы: развитие по порядку (cycle) начинается
       // с первого варианта при каждом входе в фазу
+      lanes: {},
       phaseStep: Math.round((position.cycleBar - phases[position.phaseIndex].bars[0]) * STEPS_PER_BAR),
       stepSeconds: clock.barsToSeconds(1 / STEPS_PER_BAR)
     }
@@ -475,6 +681,9 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
 
     history.push({
       time,
+      phaseId: position.phaseId,
+      arpMode: context.arpMode ?? null,
+      lanes: context.lanes,
       groove: groove.id,
       chord: harmony.names[variantIndex][chordIndex],
       harmonyVariant: variantIndex,
@@ -490,6 +699,13 @@ function createSequencer({ clock, structure, voices, grooves, phases, key, getVa
     variantLanes,
     setVariant: (laneKey, index) => (variantOverrides[laneKey] = index),
     getVariant: (laneKey) => variantOverrides[laneKey] ?? null,
+    sequences,
+    setStep,
+    setArpMode,
+    setVariantTokens,
+    resetSequence,
+    isEdited,
+    exportSequences,
     stateAt: history.at,
     reset: history.clear
   }

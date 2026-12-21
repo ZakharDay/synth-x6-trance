@@ -51,6 +51,9 @@ function buildGeometry(engine) {
   Object.entries(layout.voices ?? {}).forEach(([id, cell]) => {
     addTile(`voice:${id}`, 'voice', id, cell, patch.voices[id])
   })
+  Object.entries(layout.sequencers ?? {}).forEach(([id, cell]) => {
+    addTile(`seq:${id}`, 'seq', id, cell, patch.voices[id])
+  })
   Object.entries(layout.system ?? {}).forEach(([id, cell]) => {
     addTile(`sys:${id}`, 'system', id, cell, null)
   })
