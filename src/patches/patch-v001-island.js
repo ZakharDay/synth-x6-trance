@@ -177,11 +177,11 @@ export default {
     { from: 'drift', to: 'pad.detune', amount: 0.3 },
     { from: 'drift', to: 'pad.width', amount: 0.25 },
     { from: 'drift', to: 'send.reverbSize', amount: 0.2 },
-    // Напев: у костра (высокая энергия) голос открыт — «а/э»,
-    // у океана закрыт — «о/у» и больше дыхания; «Волна» оживляет гласную
-    { from: 'breath', to: 'chant.vowel', amount: 0.3 },
-    { from: 'wave', to: 'chant.vowel', amount: 0.12 },
-    { from: 'breath', to: 'chant.breath', amount: -0.25 },
+    // Лид: у костра (высокая энергия) фильтр раскрыт, у океана закрыт;
+    // «Волна» медленно гуляет срезом, «Маятник» качает фейзер
+    { from: 'breath', to: 'lead.cutoff', amount: 0.25 },
+    { from: 'wave', to: 'lead.cutoff', amount: 0.1 },
+    { from: 'pendulum', to: 'lead.phaser', amount: 0.2 },
     { from: 'surf', to: 'ocean.level', amount: 0.4 },
     { from: 'surf', to: 'ocean.cutoff', amount: 0.3 },
 
@@ -279,12 +279,13 @@ export default {
       channel: { bus: 'music', volume: -14, sends: { delay: -8, reverb: -16 } },
       params: { cutoff: 1500, resonance: 3, envAmount: 2500, decay: 0.12 }
     },
-    // Напев: формантный «голос у костра», гласную ведёт энергия цикла
-    chant: {
-      name: 'Напев',
-      type: 'chant',
-      channel: { bus: 'music', volume: -19, sends: { delay: -12, reverb: -9 } },
-      params: { vowel: 0.55, breath: 0.06, body: 0.35, vibrato: 18, glide: 0.035, attack: 0.012, release: 0.18 }
+    // Лид: пульс-волны с PWM через резонансный фильтр и фейзер;
+    // срез ведёт энергия цикла — в «Костре» раскрыт, в «Океане» глуше
+    lead: {
+      name: 'Лид',
+      type: 'lead',
+      channel: { bus: 'music', volume: -21, sends: { delay: -9, reverb: -12 } },
+      params: { cutoff: 1200, resonance: 5, envAmount: 1800, envDecay: 0.35, phaser: 0.3, sub: 0.25, glide: 0.03 }
     },
     pad: {
       name: 'Пэд',
@@ -347,7 +348,7 @@ export default {
         clap: '.... x... .... x...'
       }
     },
-    // Грув B: по аккорду на такт, три прогрессии — у каждой свой напев
+    // Грув B: по аккорду на такт, три прогрессии на выбор
     B: {
       // Вариант на каждую 16-тактовую фразу выбирает S&H Гармония:
       // Cm–Fm–Ab–Gm · Cm–Fm–Eb–Bb · Cm–Bb–Ab–Gm
@@ -361,32 +362,18 @@ export default {
         barsPerChord: 1
       },
       patterns: {
-        // Напев: зов C–Eb–G, тот же зов на кварту выше, ответ вниз
-        // к тонике через Db. Вариант выбирает та же S&H Гармония, что и
-        // прогрессию, поэтому у каждой прогрессии своя концовка.
-        // Ступени от тоники C5: 0 C, 2 Eb, 3 F, 4 G, 5 Ab, 6 Bb, 7 C6; 1b — Db
-        chant: {
-          variants: [
-            [
-              '0 - - 0   2 - 0 -   4 - - -   3 2 0 .',
-              '3 - - 3   5 - 3 -   7 - - -   6 5 3 .',
-              '9 - 7 -   5 - - -   . 4 5 4   3 - 2 -',
-              '1 - - 1b  0 - - -   - - - -   . . -3 -1'
-            ].join(' '),
-            [
-              '0 - - 0   2 - 0 -   4 - - -   3 2 0 .',
-              '3 - - 3   5 - 3 -   7 - - -   6 5 3 .',
-              '9 - 7 -   9 - 11 -  9 - 7 -   6 - - -',
-              '8 - 7 6   5 - 6 -   - - - -   . . -3 -1'
-            ].join(' '),
-            [
-              '0 - - 0   2 - 0 -   4 - - -   3 2 0 .',
-              '1 - - 1   3 - 1 -   6 - - -   5 3 1 .',
-              '0 - - 0   2 - 0 -   5 - - -   4 2 0 .',
-              '-1 - -2 - -3 - - -  1b - 0 -  . . -3 -1'
-            ].join(' ')
-          ],
-          select: 'shHarmony',
+        // Лид: простая мелодия с повторением — нисходящий мотив G–F–Eb
+        // (длинная, короткая, длинная), дважды; на третьем такте тот же
+        // мотив ступенью выше (Ab–G–F); четвёртый — снова первый.
+        // Одна мелодия на все три прогрессии: мотив ложится на каждую.
+        // Ступени от тоники C5: 2 Eb, 3 F, 4 G, 5 Ab
+        lead: {
+          tokens: [
+            '4 - - - - - 3 -   2 - - - - - - -',
+            '4 - - - - - 3 -   2 - - - - - - -',
+            '5 - - - - - 4 -   3 - - - - - - -',
+            '4 - - - - - 3 -   2 - - - - - - .'
+          ].join(' '),
           octave: 5,
           transpose: false
         },
@@ -470,7 +457,7 @@ export default {
       },
       // Костёр: грув B, хук, арпеджио, полная энергия
       fire: {
-        layers: ['kick', 'bass', 'hats', 'tick', 'clap', 'chant', 'arp', 'pad', 'birds', 'ocean', 'zap'],
+        layers: ['kick', 'bass', 'hats', 'tick', 'clap', 'lead', 'arp', 'pad', 'birds', 'ocean', 'zap'],
         levels: { ocean: -16, pad: -4, birds: -4 },
         fade: 2
       },
@@ -482,8 +469,8 @@ export default {
       },
       // Океан: брейк без бочки — волны, аккорды, хук над ними
       ocean: {
-        layers: ['ocean', 'cicadas', 'birds', 'pad', 'chant'],
-        levels: { ocean: 3, chant: -3 },
+        layers: ['ocean', 'cicadas', 'birds', 'pad', 'lead'],
+        levels: { ocean: 3, lead: -6 },
         fade: 2
       }
     },
@@ -529,7 +516,7 @@ export default {
       'bass.cutoff': { range: [-0.1, 0.15], returnBars: 4 },
       'acid.cutoff': { range: [-0.2, 0.25], returnBars: 4 },
       'arp.cutoff': { range: [-0.25, 0.25], returnBars: 4 },
-      'chant.vowel': { range: [-0.3, 0.3], returnBars: 8 },
+      'lead.cutoff': { range: [-0.25, 0.2], returnBars: 4 },
       'pad.cutoff': { range: [-0.25, 0.25], returnBars: 8 },
       'ocean.level': { range: [-0.3, 0.3], returnBars: 8 },
       'cicadas.level': { range: [-0.3, 0.3], returnBars: 8 }
@@ -574,7 +561,7 @@ export default {
       zap: [8, 1, 1, 1],
       acid: [5, 2, 1, 1],
       arp: [6, 2, 1, 1],
-      chant: [7, 2, 1, 1],
+      lead: [7, 2, 1, 1],
       pad: [8, 2, 1, 1],
       ocean: [5, 3, 1, 1],
       cicadas: [6, 3, 1, 1],
