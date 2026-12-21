@@ -468,8 +468,11 @@ export default {
     // чтобы не было «качелей» в низах
     sidechain: { source: 'kick', buses: ['music'], depth: 0.35, release: 0.14 },
     master: {
-      volume: 2,
-      compressor: { threshold: -14, ratio: 2.5, attack: 0.01, release: 0.15 },
+      // Запас до 0 dBFS: компрессор почти не работает, пики ловит лимитер
+      volume: -2,
+      // Мягкая «склейка»: высокий порог, малое отношение и медленная атака,
+      // чтобы компрессор не приседал весь микс (и бас) на каждой бочке
+      compressor: { threshold: -6, ratio: 1.6, attack: 0.04, release: 0.35, knee: 10 },
       limiter: -1
     }
   },

@@ -172,6 +172,8 @@ function createMixer(mix = {}) {
 
   return {
     master,
+    compressor,
+    limiter,
     buses,
     channels,
     returns,
