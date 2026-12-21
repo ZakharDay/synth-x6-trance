@@ -21,7 +21,7 @@ export const NoteName = z.string().regex(/^[A-G]#?-?\d$/, 'нота с окта�
 // Название ноты без октавы (тоника патча)
 export const PitchClass = z.enum(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'])
 
-// Лады, которые знает движок (src/engine/mod/utils.js)
+// Лады, которые знает движок (src/engine/music.js)
 export const ScaleName = z.enum(['minor', 'phrygianDominant', 'islandMinor'])
 
 // Время в тактах: 1 — такт, 1/4 — доля, 1/16 — шестнадцатая
@@ -50,3 +50,12 @@ export const BarSpan = z.tuple([z.number().min(0), z.number().positive()])
 
 // Плитка на стене: [колонка, ряд, ширина, высота] в ячейках сетки
 export const Cell = z.tuple([z.number().min(0), z.number().int().min(0), z.number().int().positive(), z.number().int().positive()])
+
+// Сообщение для неизвестного type в объединении по типам (модуляторы, голоса)
+export function unknownType(kind: string, known: string[]) {
+  return (issue: { input?: unknown }) => {
+    const input = issue.input as { type?: unknown } | undefined
+    const type = input && typeof input === 'object' ? input.type : input
+    return `неизвестный тип ${kind} «${String(type)}». Есть: ${known.join(', ')}.`
+  }
+}

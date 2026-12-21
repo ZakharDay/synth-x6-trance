@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { percussive, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Зип: «лазер» psytrance — синус с FM, высота стремительно падает сверху вниз.
 // Осциллятор создаётся на каждый зип, чтобы атака была одинаковой.
@@ -13,13 +14,12 @@ function createZap({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    from: { min: 800, max: 9000, curve: 'exp', value: 4200, apply: (v) => (state.from = v) },
-    to: { min: 30, max: 400, curve: 'exp', value: 70, apply: (v) => (state.to = v) },
-    // Длина падения, с
-    length: { min: 0.03, max: 0.6, curve: 'exp', value: 0.16, apply: (v) => (state.length = v) },
-    // Индекс FM: от чистого свиста до рычания
-    growl: { min: 0, max: 4, value: 1.2, apply: (v) => (state.growl = v) }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    from: (v) => (state.from = v),
+    to: (v) => (state.to = v),
+    length: (v) => (state.length = v),
+    growl: (v) => (state.growl = v)
   }
 
   function trigger(time, { velocity = 0.8 }) {
@@ -52,7 +52,17 @@ function createZap({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createZap }
+export default defineVoice({
+  type: 'zap',
+  describe: 'Зип: «лазер» psytrance — синус с FM, высота стремительно падает сверху вниз. Осциллятор создаётся на каждый зип, чтобы атака была одинаковой.',
+  params: {
+    from: { min: 800, max: 9000, curve: 'exp', default: 4200 },
+    to: { min: 30, max: 400, curve: 'exp', default: 70 },
+    length: { min: 0.03, max: 0.6, curve: 'exp', default: 0.16, describe: 'Длина падения, с' },
+    growl: { min: 0, max: 4, default: 1.2, describe: 'Индекс FM: от чистого свиста до рычания' }
+  },
+  create: createZap
+})

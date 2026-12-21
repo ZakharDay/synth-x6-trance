@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Клэп: шум через полосовой фильтр, огибающая из нескольких коротких
 // всплесков (как несколько ладоней) и хвост.
@@ -19,17 +20,11 @@ function createClap({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    tone: {
-      min: 600,
-      max: 4000,
-      curve: 'exp',
-      value: 1300,
-      apply: (v, time) => band.frequency.linearRampToValueAtTime(v, time)
-    },
-    decay: { min: 0.04, max: 0.5, curve: 'exp', value: 0.14, apply: (v) => (state.decay = v) },
-    // Расстояние между всплесками, с
-    spread: { min: 0.004, max: 0.02, value: 0.009, apply: (v) => (state.spread = v) }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    tone: (v, time) => band.frequency.linearRampToValueAtTime(v, time),
+    decay: (v) => (state.decay = v),
+    spread: (v) => (state.spread = v)
   }
 
   function trigger(time, { velocity = 1 }) {
@@ -52,7 +47,16 @@ function createClap({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createClap }
+export default defineVoice({
+  type: 'clap',
+  describe: 'Клэп: шум через полосовой фильтр, огибающая из нескольких коротких всплесков (как несколько ладоней) и хвост.',
+  params: {
+    tone: { min: 600, max: 4000, curve: 'exp', default: 1300 },
+    decay: { min: 0.04, max: 0.5, curve: 'exp', default: 0.14 },
+    spread: { min: 0.004, max: 0.02, default: 0.009, describe: 'Расстояние между всплесками, с' }
+  },
+  create: createClap
+})

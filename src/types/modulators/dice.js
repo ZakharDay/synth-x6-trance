@@ -1,4 +1,8 @@
-import { createRandom, seedFor } from '../random.js'
+import { createRandom, seedFor } from '../../engine/random.js'
+import * as z from 'zod'
+
+import { Unit } from '../../schema/primitives.ts'
+import { defineModulator } from '../define.ts'
 
 // Кубик: на каждом шаге с вероятностью `chance` выпадает событие —
 // gate и новое случайное значение (его потом квантуют в ноту).
@@ -22,8 +26,6 @@ function createDice(spec, { seed }) {
   reset()
 
   return {
-    params: { chance: spec.chance ?? 0.1 },
-
     compute(bars, params) {
       const step = Math.floor(bars * stepsPerBar)
       let gate = 0
@@ -49,3 +51,14 @@ function createDice(spec, { seed }) {
 }
 
 export { createDice }
+
+export default defineModulator({
+  type: 'dice',
+  describe: 'Кубик: на каждом шаге с вероятностью chance выпадает событие и новое случайное значение.',
+  fields: {
+    stepsPerBar: z.number().int().positive(),
+    chance: Unit.optional()
+  },
+  params: { chance: { field: 'chance', default: 0.1, describe: 'Вероятность события на шаге' } },
+  create: createDice
+})

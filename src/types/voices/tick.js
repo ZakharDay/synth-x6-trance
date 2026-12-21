@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { percussive, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Щелчок в 1–3 кГц на последней шестнадцатой перед долей (как в референсе):
 // узкая полоса шума и короткий синус-блип для «деревянного» тела.
@@ -20,20 +21,14 @@ function createTick({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    tone: {
-      min: 800,
-      max: 5000,
-      curve: 'exp',
-      value: 2200,
-      apply: (v, time) => {
-        band.frequency.linearRampToValueAtTime(v, time)
-        blip.frequency.linearRampToValueAtTime(v, time)
-      }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    tone: (v, time) => {
+      band.frequency.linearRampToValueAtTime(v, time)
+      blip.frequency.linearRampToValueAtTime(v, time)
     },
-    decay: { min: 0.004, max: 0.08, curve: 'exp', value: 0.018, apply: (v) => (state.decay = v) },
-    // Доля синуса в звуке
-    body: { min: 0, max: 1, value: 0.3, apply: (v) => (state.body = v) }
+    decay: (v) => (state.decay = v),
+    body: (v) => (state.body = v)
   }
 
   function trigger(time, { velocity = 1 }) {
@@ -49,7 +44,16 @@ function createTick({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createTick }
+export default defineVoice({
+  type: 'tick',
+  describe: 'Щелчок в 1–3 кГц на последней шестнадцатой перед долей (как в референсе): узкая полоса шума и короткий синус-блип для «деревянного» тела.',
+  params: {
+    tone: { min: 800, max: 5000, curve: 'exp', default: 2200 },
+    decay: { min: 0.004, max: 0.08, curve: 'exp', default: 0.018 },
+    body: { min: 0, max: 1, default: 0.3, describe: 'Доля синуса в звуке' }
+  },
+  create: createTick
+})

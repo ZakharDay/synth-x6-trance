@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { gated, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Acid в духе TB-303: пила → резонансный ФНЧ 24 дБ/окт с огибающей на ноту,
 // акценты (ярче и громче), глайды между нотами, лёгкий перегруз.
@@ -24,46 +25,17 @@ function createAcid({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    cutoff: {
-      min: 100,
-      max: 5000,
-      curve: 'exp',
-      value: 500,
-      apply: (v, time) => filter.frequency.linearRampToValueAtTime(v, time)
-    },
-    resonance: {
-      min: 1,
-      max: 22,
-      curve: 'exp',
-      value: 9,
-      apply: (v, time) => filter.Q.linearRampToValueAtTime(v, time)
-    },
-    envAmount: {
-      min: 0,
-      max: 6000,
-      value: 2200,
-      apply: (v, time) => filterEnvDepth.gain.linearRampToValueAtTime(v, time)
-    },
-    envDecay: { min: 0.03, max: 0.6, curve: 'exp', value: 0.16, apply: (v) => (state.envDecay = v) },
-    // Насколько акцент ярче обычной ноты
-    accent: { min: 0, max: 1, value: 0.6, apply: (v) => (state.accent = v) },
-    // Время глайда, с
-    glide: { min: 0.01, max: 0.2, curve: 'exp', value: 0.06, apply: (v) => (state.glide = v) },
-    // Длина ноты в долях её длительности
-    gate: { min: 0.2, max: 1, value: 0.55, apply: (v) => (state.gate = v) },
-    drive: {
-      min: 0,
-      max: 1,
-      value: 0.3,
-      apply: (v) => (drive.distortion = v)
-    },
-    pan: {
-      min: -1,
-      max: 1,
-      value: 0,
-      apply: (v, time) => channel.pan.linearRampToValueAtTime(v, time)
-    }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    cutoff: (v, time) => filter.frequency.linearRampToValueAtTime(v, time),
+    resonance: (v, time) => filter.Q.linearRampToValueAtTime(v, time),
+    envAmount: (v, time) => filterEnvDepth.gain.linearRampToValueAtTime(v, time),
+    envDecay: (v) => (state.envDecay = v),
+    accent: (v) => (state.accent = v),
+    glide: (v) => (state.glide = v),
+    gate: (v) => (state.gate = v),
+    drive: (v) => (drive.distortion = v),
+    pan: (v, time) => channel.pan.linearRampToValueAtTime(v, time)
   }
 
   function trigger(time, { velocity = 0.7, note, accent, slide, slideIn, duration }) {
@@ -96,7 +68,22 @@ function createAcid({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createAcid }
+export default defineVoice({
+  type: 'acid',
+  describe: 'Acid в духе TB-303: пила → резонансный ФНЧ 24 дБ/окт с огибающей на ноту, акценты (ярче и громче), глайды между нотами, лёгкий перегруз. Огибающая фильтра прибавляется к базовому срезу (acid.cutoff), поэтому медленная модуляция среза и быстрая огибающая не мешают друг другу.',
+  params: {
+    cutoff: { min: 100, max: 5000, curve: 'exp', default: 500 },
+    resonance: { min: 1, max: 22, curve: 'exp', default: 9 },
+    envAmount: { min: 0, max: 6000, default: 2200 },
+    envDecay: { min: 0.03, max: 0.6, curve: 'exp', default: 0.16 },
+    accent: { min: 0, max: 1, default: 0.6, describe: 'Насколько акцент ярче обычной ноты' },
+    glide: { min: 0.01, max: 0.2, curve: 'exp', default: 0.06, describe: 'Время глайда, с' },
+    gate: { min: 0.2, max: 1, default: 0.55, describe: 'Длина ноты в долях её длительности' },
+    drive: { min: 0, max: 1, default: 0.3 },
+    pan: { min: -1, max: 1, default: 0 }
+  },
+  create: createAcid
+})

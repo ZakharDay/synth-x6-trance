@@ -1,4 +1,5 @@
 import * as Tone from 'tone'
+import { defineVoice } from '../define.ts'
 
 // Цикады: непрерывный голос. Два хора насекомых (левый и правый) —
 // узкие полосы высокого шума с быстрой амплитудной модуляцией 40–80 Гц
@@ -33,37 +34,30 @@ function createCicadas({ channel }) {
   amR.connect(merge, 0, 1)
   merge.chain(swell, level, channel)
 
-  const params = {
-    level: {
-      min: 0,
-      max: 1,
-      value: 0.5,
-      apply: (v, time) => level.gain.linearRampToValueAtTime(v, time)
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    level: (v, time) => level.gain.linearRampToValueAtTime(v, time),
+    rate: (v, time) => {
+      lfoL.frequency.linearRampToValueAtTime(v, time)
+      lfoR.frequency.linearRampToValueAtTime(v * 1.07, time)
     },
-    // Скорость стрекота, Гц (правый хор чуть быстрее)
-    rate: {
-      min: 40,
-      max: 80,
-      value: 60,
-      apply: (v, time) => {
-        lfoL.frequency.linearRampToValueAtTime(v, time)
-        lfoR.frequency.linearRampToValueAtTime(v * 1.07, time)
-      }
-    },
-    // Высота хора, Гц
-    tone: {
-      min: 3500,
-      max: 9000,
-      curve: 'exp',
-      value: 6000,
-      apply: (v, time) => {
-        bandL.frequency.linearRampToValueAtTime(v, time)
-        bandR.frequency.linearRampToValueAtTime(v * 1.1, time)
-      }
+    tone: (v, time) => {
+      bandL.frequency.linearRampToValueAtTime(v, time)
+      bandR.frequency.linearRampToValueAtTime(v * 1.1, time)
     }
   }
 
-  return { params, trigger() {}, hits: { add() {}, last: () => -Infinity }, continuous: true }
+  return { apply, trigger() {}, hits: { add() {}, last: () => -Infinity } }
 }
 
-export { createCicadas }
+export default defineVoice({
+  type: 'cicadas',
+  describe: 'Цикады: непрерывный голос. Два хора насекомых (левый и правый) — узкие полосы высокого шума с быстрой амплитудной модуляцией 40–80 Гц (тот самый LFO на скорости аудио) и медленным «накатом» громкости.',
+  params: {
+    level: { min: 0, max: 1, default: 0.5 },
+    rate: { min: 40, max: 80, default: 60, describe: 'Скорость стрекота, Гц (правый хор чуть быстрее)' },
+    tone: { min: 3500, max: 9000, curve: 'exp', default: 6000, describe: 'Высота хора, Гц' }
+  },
+  capabilities: { continuous: true },
+  create: createCicadas
+})

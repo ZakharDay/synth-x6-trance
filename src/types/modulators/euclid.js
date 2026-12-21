@@ -1,3 +1,8 @@
+import * as z from 'zod'
+
+import { Unit } from '../../schema/primitives.ts'
+import { defineModulator } from '../define.ts'
+
 // Евклидов ритм: `pulses` ударов как можно равномернее по `steps` шагам.
 // Число ударов модулируется: pulses 0…1 растягивается на 0…steps.
 //
@@ -21,8 +26,6 @@ function createEuclid(spec) {
   let lastStep = null
 
   return {
-    params: { pulses: spec.pulses ?? 0.25 },
-
     compute(bars, params) {
       const pulses = Math.round(params.pulses * steps)
       const step = Math.floor(bars * stepsPerBar)
@@ -47,3 +50,16 @@ function createEuclid(spec) {
 }
 
 export { createEuclid, euclidHit }
+
+export default defineModulator({
+  type: 'euclid',
+  describe: 'Евклидов ритм: pulses ударов как можно равномернее по steps шагам; число ударов модулируется.',
+  fields: {
+    steps: z.number().int().min(2).max(64),
+    stepsPerBar: z.number().int().positive(),
+    pulses: Unit.optional(),
+    rotate: z.number().int().optional()
+  },
+  params: { pulses: { field: 'pulses', default: 0.25, describe: 'Доля заполненных шагов' } },
+  create: createEuclid
+})

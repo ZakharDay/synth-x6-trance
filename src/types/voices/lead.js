@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Лид: goa-лид. Две слегка расстроенные пилы и квадрат на октаву
 // выше → резонансный ФНЧ 24 дБ/окт с хлёсткой огибающей на ноту →
@@ -44,51 +45,22 @@ function createLead({ channel }) {
   const hits = createHitLog()
   let lastDrive = 0.45
 
-  const params = {
-    cutoff: {
-      min: 150,
-      max: 6000,
-      curve: 'exp',
-      value: 900,
-      apply: (v, time) => filter.frequency.linearRampToValueAtTime(v, time)
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    cutoff: (v, time) => filter.frequency.linearRampToValueAtTime(v, time),
+    resonance: (v, time) => filter.Q.linearRampToValueAtTime(v, time),
+    envAmount: (v, time) => filterEnvDepth.gain.linearRampToValueAtTime(v, time),
+    envDecay: (v) => (state.envDecay = v),
+    drive: (v) => {
+      if (Math.abs(v - lastDrive) < 0.02) return
+      lastDrive = v
+      drive.distortion = v
     },
-    resonance: {
-      min: 1,
-      max: 25,
-      curve: 'exp',
-      value: 12,
-      apply: (v, time) => filter.Q.linearRampToValueAtTime(v, time)
-    },
-    envAmount: {
-      min: 0,
-      max: 8000,
-      value: 3500,
-      apply: (v, time) => filterEnvDepth.gain.linearRampToValueAtTime(v, time)
-    },
-    envDecay: { min: 0.03, max: 1, curve: 'exp', value: 0.22, apply: (v) => (state.envDecay = v) },
-    // Перегруз после фильтра. Кривая шейпера пересчитывается при изменении,
-    // поэтому игнорируем мелкие сдвиги
-    drive: {
-      min: 0,
-      max: 1,
-      value: 0.45,
-      apply: (v) => {
-        if (Math.abs(v - lastDrive) < 0.02) return
-        lastDrive = v
-        drive.distortion = v
-      }
-    },
-    // Доля квадрата на октаву выше — «свист» поверх пил
-    edge: {
-      min: 0,
-      max: 0.5,
-      value: 0.12,
-      apply: (v, time) => squareGain.gain.linearRampToValueAtTime(v, time)
-    },
-    glide: { min: 0.01, max: 0.3, curve: 'exp', value: 0.07, apply: (v) => (state.glide = v) },
-    vibrato: { min: 0, max: 60, value: 14, apply: (v) => (state.vibrato = v) },
-    attack: { min: 0.002, max: 0.2, curve: 'exp', value: 0.004, apply: (v) => (state.attack = v) },
-    release: { min: 0.02, max: 1, curve: 'exp', value: 0.12, apply: (v) => (state.release = v) }
+    edge: (v, time) => squareGain.gain.linearRampToValueAtTime(v, time),
+    glide: (v) => (state.glide = v),
+    vibrato: (v) => (state.vibrato = v),
+    attack: (v) => (state.attack = v),
+    release: (v) => (state.release = v)
   }
 
   function trigger(time, { velocity = 0.8, note, duration, slide, slideIn }) {
@@ -127,7 +99,23 @@ function createLead({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createLead }
+export default defineVoice({
+  type: 'lead',
+  describe: 'Лид: goa-лид. Две слегка расстроенные пилы и квадрат на октаву выше → резонансный ФНЧ 24 дБ/окт с хлёсткой огибающей на ноту → перегруз после фильтра (с высоким резонансом и drive — «визжит») → срез низов. Между нотами — глайды, на длинных нотах раскрывается вибрато. Огибающая фильтра прибавляется к базовому срезу, который ведёт энергия цикла.',
+  params: {
+    cutoff: { min: 150, max: 6000, curve: 'exp', default: 900 },
+    resonance: { min: 1, max: 25, curve: 'exp', default: 12 },
+    envAmount: { min: 0, max: 8000, default: 3500 },
+    envDecay: { min: 0.03, max: 1, curve: 'exp', default: 0.22 },
+    drive: { min: 0, max: 1, default: 0.45, describe: 'Перегруз после фильтра. Кривая шейпера пересчитывается при изменении, поэтому игнорируем мелкие сдвиги' },
+    edge: { min: 0, max: 0.5, default: 0.12, describe: 'Доля квадрата на октаву выше — «свист» поверх пил' },
+    glide: { min: 0.01, max: 0.3, curve: 'exp', default: 0.07 },
+    vibrato: { min: 0, max: 60, default: 14 },
+    attack: { min: 0.002, max: 0.2, curve: 'exp', default: 0.004 },
+    release: { min: 0.02, max: 1, curve: 'exp', default: 0.12 }
+  },
+  create: createLead
+})

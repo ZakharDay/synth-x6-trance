@@ -1,4 +1,4 @@
-import { noteToMidi, degreeToMidi, midiToNote, NOTE_NAMES } from './mod/utils.js'
+import { noteToMidi, degreeToMidi, midiToNote, NOTE_NAMES } from './music.js'
 import { createHistory } from './history.js'
 
 // Секвенсер: шаг — шестнадцатая. На каждом шаге выбирает грув (A/B),

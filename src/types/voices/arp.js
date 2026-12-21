@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { percussive, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Арпеджио: короткий щипок — квадрат + расстроенная пила через ФНЧ
 // с быстрой огибающей. Яркость (arp.cutoff) двигает «LFO 13 тактов» (wave),
@@ -26,28 +27,12 @@ function createArp({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    cutoff: {
-      min: 200,
-      max: 8000,
-      curve: 'exp',
-      value: 1500,
-      apply: (v, time) => filter.frequency.linearRampToValueAtTime(v, time)
-    },
-    resonance: {
-      min: 0.5,
-      max: 12,
-      curve: 'exp',
-      value: 3,
-      apply: (v, time) => filter.Q.linearRampToValueAtTime(v, time)
-    },
-    envAmount: {
-      min: 0,
-      max: 6000,
-      value: 2500,
-      apply: (v, time) => filterEnvDepth.gain.linearRampToValueAtTime(v, time)
-    },
-    decay: { min: 0.03, max: 0.5, curve: 'exp', value: 0.12, apply: (v) => (state.decay = v) }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    cutoff: (v, time) => filter.frequency.linearRampToValueAtTime(v, time),
+    resonance: (v, time) => filter.Q.linearRampToValueAtTime(v, time),
+    envAmount: (v, time) => filterEnvDepth.gain.linearRampToValueAtTime(v, time),
+    decay: (v) => (state.decay = v)
   }
 
   function trigger(time, { velocity = 0.75, note }) {
@@ -65,7 +50,17 @@ function createArp({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createArp }
+export default defineVoice({
+  type: 'arp',
+  describe: 'Арпеджио: короткий щипок — квадрат + расстроенная пила через ФНЧ с быстрой огибающей. Яркость (arp.cutoff) двигает «LFO 13 тактов» (wave), пространство даёт задержка 3/16.',
+  params: {
+    cutoff: { min: 200, max: 8000, curve: 'exp', default: 1500 },
+    resonance: { min: 0.5, max: 12, curve: 'exp', default: 3 },
+    envAmount: { min: 0, max: 6000, default: 2500 },
+    decay: { min: 0.03, max: 0.5, curve: 'exp', default: 0.12 }
+  },
+  create: createArp
+})

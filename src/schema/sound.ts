@@ -1,34 +1,26 @@
 import * as z from 'zod'
 
-import { Id, NoteName, Db, Pan, Unit } from './primitives.ts'
+import { Id, NoteName, Db, Pan, Unit, unknownType } from './primitives.ts'
+import { voiceTypes } from '../types/voices/index.js'
+import type { VoiceDescriptor, ParamSpec } from '../types/define.ts'
 
 // Звук: голоса, триггеры, микшер.
 
-// Типы голосов, которые есть в библиотеке (src/engine/voices).
-// На этапе 2 список и параметры каждого типа придут из описаний типов
-export const VOICE_TYPES = [
-  'kick',
-  'bass',
-  'hats',
-  'tick',
-  'clap',
-  'ocean',
-  'cicadas',
-  'birds',
-  'wood',
-  'acid',
-  'arp',
-  'lead',
-  'pad',
-  'riser',
-  'zap',
-  'snare'
-] as const
+// Типы голосов — из библиотеки (src/types/voices): у каждого свои параметры
+// с диапазонами и свойства (дорожки, постоянный звук)
+const descriptors = Object.values(voiceTypes) as VoiceDescriptor[]
 
-// Дорожки внутри голоса (пока только у хэтов)
-export const VOICE_LANES: Partial<Record<(typeof VOICE_TYPES)[number], string[]>> = {
-  hats: ['closed', 'open']
-}
+export const VOICE_TYPES = descriptors.map((descriptor) => descriptor.type)
+
+// Параметры каждого типа голоса — для сквозных проверок
+export const VOICE_PARAMS: Record<string, Record<string, ParamSpec>> = Object.fromEntries(
+  descriptors.map((descriptor) => [descriptor.type, descriptor.params])
+)
+
+// Дорожки внутри голоса (у хэтов — closed / open)
+export const VOICE_LANES: Record<string, string[]> = Object.fromEntries(
+  descriptors.map((descriptor) => [descriptor.type, descriptor.capabilities?.lanes ?? []])
+)
 
 export const Channel = z.strictObject({
   // Шина микшера
@@ -39,15 +31,29 @@ export const Channel = z.strictObject({
   sends: z.record(Id, Db).optional()
 })
 
-export const Voice = z.strictObject({
-  name: z.string(),
-  type: z.enum(VOICE_TYPES),
-  channel: Channel,
-  // Авторские значения параметров в реальных единицах (Гц, с, доли).
-  // Какие параметры есть у типа и их диапазоны — этап 2
-  params: z.record(z.string(), z.number()).optional(),
-  // Можно запустить кнопкой в отладке; объект — параметры события
-  manual: z.union([z.boolean(), z.record(z.string(), z.number())]).optional()
+// Голос: схема параметров — из описания типа. Значения проверяются по
+// диапазонам; лишние имена не отбрасываются, а ловятся сквозной проверкой
+// (там подсказка «может, cutoff?»)
+const voiceVariants = descriptors.map((descriptor) =>
+  z.strictObject({
+    name: z.string(),
+    type: z.literal(descriptor.type),
+    channel: Channel,
+    // Авторские значения параметров в реальных единицах (Гц, с, доли)
+    params: z
+      .looseObject(
+        Object.fromEntries(
+          Object.entries(descriptor.params).map(([name, param]) => [name, z.number().min(param.min).max(param.max).optional()])
+        )
+      )
+      .optional(),
+    // Можно запустить кнопкой в отладке; объект — параметры события
+    manual: z.union([z.boolean(), z.record(z.string(), z.number())]).optional()
+  })
+)
+
+export const Voice = z.discriminatedUnion('type', voiceVariants as unknown as [z.ZodObject, ...z.ZodObject[]], {
+  error: unknownType('голоса', VOICE_TYPES)
 })
 
 // Триггер: событие модулятора запускает голос.

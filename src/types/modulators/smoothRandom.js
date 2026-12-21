@@ -1,4 +1,6 @@
-import { hash01, seedFor } from '../random.js'
+import { hash01, seedFor } from '../../engine/random.js'
+import { Bars, Unit } from '../../schema/primitives.ts'
+import { defineModulator } from '../define.ts'
 
 // Плавный случайный дрейф: случайные значения в узлах через каждые
 // `period` тактов, между ними — косинусная интерполяция.
@@ -11,8 +13,6 @@ function createSmoothRandom(spec, { seed }) {
   const period = spec.period
 
   return {
-    params: { depth: spec.depth ?? 1 },
-
     compute(bars, params) {
       const position = bars / period
       const knot = Math.floor(position)
@@ -31,3 +31,15 @@ function createSmoothRandom(spec, { seed }) {
 }
 
 export { createSmoothRandom }
+
+export default defineModulator({
+  type: 'smoothRandom',
+  describe: 'Плавный случайный дрейф: случайные узлы через каждые period тактов, между ними — косинусная интерполяция.',
+  fields: {
+    // Расстояние между случайными узлами, такты
+    period: Bars,
+    depth: Unit.optional()
+  },
+  params: { depth: { field: 'depth', default: 1, describe: 'Размах вокруг середины 0.5' } },
+  create: createSmoothRandom
+})

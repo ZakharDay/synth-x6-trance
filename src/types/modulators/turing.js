@@ -1,4 +1,8 @@
-import { createRandom, seedFor } from '../random.js'
+import { createRandom, seedFor } from '../../engine/random.js'
+import * as z from 'zod'
+
+import { Unit } from '../../schema/primitives.ts'
+import { defineModulator } from '../define.ts'
 
 // Turing machine: сдвиговый регистр из `length` бит, который двигается
 // на каждом шаге. Выпадающий бит возвращается в начало, но с вероятностью
@@ -38,8 +42,6 @@ function createTuring(spec, { seed }) {
   }
 
   return {
-    params: { chance: spec.chance ?? 0.05 },
-
     compute(bars, params) {
       const step = Math.floor(bars * stepsPerBar)
 
@@ -72,3 +74,16 @@ function createTuring(spec, { seed }) {
 }
 
 export { createTuring }
+
+export default defineModulator({
+  type: 'turing',
+  describe: 'Turing machine: кольцевой регистр из length бит, сдвигается каждый шаг; выпадающий бит с вероятностью chance переворачивается — петля медленно мутирует.',
+  fields: {
+    // Длина регистра в битах
+    length: z.number().int().min(2).max(32),
+    stepsPerBar: z.number().int().positive(),
+    chance: Unit.optional()
+  },
+  params: { chance: { field: 'chance', default: 0.05, describe: 'Вероятность перевернуть выпадающий бит' } },
+  create: createTuring
+})

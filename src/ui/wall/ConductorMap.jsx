@@ -1,7 +1,7 @@
 import React, { Component } from 'react'
 
 import { describeArrangement } from '../../engine/conductor.js'
-import { createLfo } from '../../engine/mod/lfo.js'
+import { createLfo } from '../../types/modulators/lfo.js'
 
 // Карта дирижёра — аранжировка на весь цикл, только просмотр.
 // Сверху — секции и кривая энергии с порогами. Ниже — строка на каждый слой:

@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { percussive, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Малый барабан для дробей в нарастаниях и сбивках:
 // короткий тон (тело) + шум через полосовой фильтр (пружины).
@@ -21,18 +22,11 @@ function createSnare({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    // Высота тела, Гц
-    tone: {
-      min: 120,
-      max: 400,
-      curve: 'exp',
-      value: 190,
-      apply: (v, time) => body.frequency.setValueAtTime(v, time)
-    },
-    // Доля шума (пружин)
-    snappy: { min: 0, max: 1, value: 0.7, apply: (v) => (state.snappy = v) },
-    decay: { min: 0.03, max: 0.4, curve: 'exp', value: 0.11, apply: (v) => (state.decay = v) }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    tone: (v, time) => body.frequency.setValueAtTime(v, time),
+    snappy: (v) => (state.snappy = v),
+    decay: (v) => (state.decay = v)
   }
 
   function trigger(time, { velocity = 0.8 }) {
@@ -41,7 +35,16 @@ function createSnare({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createSnare }
+export default defineVoice({
+  type: 'snare',
+  describe: 'Малый барабан для дробей в нарастаниях и сбивках: короткий тон (тело) + шум через полосовой фильтр (пружины).',
+  params: {
+    tone: { min: 120, max: 400, curve: 'exp', default: 190, describe: 'Высота тела, Гц' },
+    snappy: { min: 0, max: 1, default: 0.7, describe: 'Доля шума (пружин)' },
+    decay: { min: 0.03, max: 0.4, curve: 'exp', default: 0.11 }
+  },
+  create: createSnare
+})

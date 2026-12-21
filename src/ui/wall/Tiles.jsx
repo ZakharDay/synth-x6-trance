@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { shapes } from '../../engine/mod/lfo.js'
+import { shapes } from '../../types/modulators/lfo.js'
 
 // Статичная разметка плиток. Всё, что движется, обновляет цикл кадров
 // в Wall.jsx через data-атрибуты и CSS-переменные — React здесь не участвует.

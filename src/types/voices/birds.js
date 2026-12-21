@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { percussive, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Птицы: короткие FM-чирпы со скольжением высоты.
 // Нота приходит из квантайзера (в ладу), а значение события (0…1) решает
@@ -20,19 +21,14 @@ function createBirds({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    // Глубина скольжения: во сколько раз отличается начало чирпа
-    glide: { min: 1, max: 2, value: 1.35, apply: (v) => (state.glide = v) },
-    // Длина одного чирпа, с
-    decay: { min: 0.02, max: 0.3, curve: 'exp', value: 0.07, apply: (v) => (state.decay = v) },
-    // Пауза между чирпами, с
-    spacing: { min: 0.03, max: 0.2, curve: 'exp', value: 0.075, apply: (v) => (state.spacing = v) },
-    // Индекс FM: от чистого свиста к «трели»
-    brightness: { min: 0, max: 3, value: 0.8, apply: (v) => (state.brightness = v) },
-    // Наибольшее число чирпов в песне
-    chirps: { min: 1, max: 6, value: 4, apply: (v) => (state.chirps = v) },
-    // Ширина разброса по стерео
-    spread: { min: 0, max: 1, value: 0.8, apply: (v) => (state.spread = v) }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    glide: (v) => (state.glide = v),
+    decay: (v) => (state.decay = v),
+    spacing: (v) => (state.spacing = v),
+    brightness: (v) => (state.brightness = v),
+    chirps: (v) => (state.chirps = v),
+    spread: (v) => (state.spread = v)
   }
 
   function trigger(time, { velocity = 1, note, value = 0.5 }) {
@@ -64,7 +60,19 @@ function createBirds({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createBirds }
+export default defineVoice({
+  type: 'birds',
+  describe: 'Птицы: короткие FM-чирпы со скольжением высоты. Нота приходит из квантайзера (в ладу), а значение события (0…1) решает характер песни: сколько чирпов, вверх или вниз, где в стерео.',
+  params: {
+    glide: { min: 1, max: 2, default: 1.35, describe: 'Глубина скольжения: во сколько раз отличается начало чирпа' },
+    decay: { min: 0.02, max: 0.3, curve: 'exp', default: 0.07, describe: 'Длина одного чирпа, с' },
+    spacing: { min: 0.03, max: 0.2, curve: 'exp', default: 0.075, describe: 'Пауза между чирпами, с' },
+    brightness: { min: 0, max: 3, default: 0.8, describe: 'Индекс FM: от чистого свиста к «трели»' },
+    chirps: { min: 1, max: 6, default: 4, describe: 'Наибольшее число чирпов в песне' },
+    spread: { min: 0, max: 1, default: 0.8, describe: 'Ширина разброса по стерео' }
+  },
+  create: createBirds
+})

@@ -1,3 +1,8 @@
+import * as z from 'zod'
+
+import { Bars, Id } from '../../schema/primitives.ts'
+import { defineModulator } from '../define.ts'
+
 // Sample & Hold: на каждой границе интервала снимает значение источника
 // (или среднее нескольких источников) и держит его до следующей границы.
 //
@@ -11,7 +16,6 @@ function createSampleHold(spec) {
   let held = 0
 
   return {
-    params: {},
     sources,
 
     compute(bars, params, values) {
@@ -39,3 +43,16 @@ function createSampleHold(spec) {
 }
 
 export { createSampleHold }
+
+export default defineModulator({
+  type: 'sampleHold',
+  describe: 'Sample & Hold: раз в interval тактов берёт значение источников и держит его до следующего раза.',
+  fields: {
+    // У каких модуляторов берёт значение (среднее)
+    sources: z.array(Id).min(1),
+    // Раз в сколько тактов берёт новое значение
+    interval: Bars
+  },
+  params: {},
+  create: createSampleHold
+})

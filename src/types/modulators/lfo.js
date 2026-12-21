@@ -1,3 +1,8 @@
+import * as z from 'zod'
+
+import { Bars, Unit } from '../../schema/primitives.ts'
+import { defineModulator } from '../define.ts'
+
 // LFO, привязанный к тактам. Чистая функция времени: значение в любой момент
 // вычисляется без состояния, поэтому звук и картинка всегда совпадают.
 //
@@ -21,8 +26,6 @@ function createLfo(spec) {
   const offset = spec.phase ?? 0
 
   return {
-    params: { depth: spec.depth ?? 1 },
-
     compute(bars, params) {
       const raw = bars / period + offset
       const phase = raw - Math.floor(raw)
@@ -36,3 +39,21 @@ function createLfo(spec) {
 }
 
 export { createLfo, shapes }
+
+// Формы LFO — те же, что в shapes
+const LfoShape = z.enum(['sine', 'triangle', 'saw', 'ramp', 'square'])
+
+export default defineModulator({
+  type: 'lfo',
+  describe: 'LFO, привязанный к тактам: синус, треугольник, пила, обратная пила или меандр с периодом в тактах. Чистая функция времени.',
+  fields: {
+    shape: LfoShape,
+    // Период в тактах
+    period: Bars,
+    // Сдвиг фазы в долях периода
+    phase: z.number().min(-1).max(1).optional(),
+    depth: Unit.optional()
+  },
+  params: { depth: { field: 'depth', default: 1, describe: 'Размах вокруг середины 0.5' } },
+  create: createLfo
+})

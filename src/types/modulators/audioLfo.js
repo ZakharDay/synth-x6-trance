@@ -1,3 +1,6 @@
+import { Unit, Range } from '../../schema/primitives.ts'
+import { defineModulator } from '../define.ts'
+
 // LFO на скорости аудио (десятки Гц). Сам осциллятор живёт внутри голоса
 // (Tone.LFO), а здесь вычисляется только его управляемая скорость.
 //
@@ -8,8 +11,6 @@ function createAudioLfo(spec) {
   const [minHz, maxHz] = spec.hz
 
   return {
-    params: { rate: spec.rate ?? 0.5 },
-
     compute(bars, params, values, time) {
       const hz = minHz + (maxHz - minHz) * params.rate
       // Фаза — только для отрисовки, по реальному времени
@@ -23,3 +24,15 @@ function createAudioLfo(spec) {
 }
 
 export { createAudioLfo }
+
+export default defineModulator({
+  type: 'audioLfo',
+  describe: 'LFO на скорости звука (десятки Гц); сам осциллятор живёт в голосе, здесь — управляемая скорость.',
+  fields: {
+    // Диапазон частоты, Гц
+    hz: Range,
+    rate: Unit.optional()
+  },
+  params: { rate: { field: 'rate', default: 0.5, describe: 'Скорость внутри диапазона hz' } },
+  create: createAudioLfo
+})

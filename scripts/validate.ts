@@ -4,7 +4,9 @@
 
 import path from 'node:path'
 
-import { validatePatch, formatIssue } from '../src/schema/validate.ts'
+// Схема знает типы голосов, а голоса подключают Tone.js — без его баннера
+;(globalThis as any).TONE_SILENCE_LOGGING = true
+const { validatePatch, formatIssue } = await import('../src/schema/validate.ts')
 
 type Entry = { name: string; patch: unknown }
 

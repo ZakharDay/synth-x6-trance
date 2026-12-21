@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Нарастание: белый шум через полосовой фильтр, который за `bars` тактов
 // поднимается снизу вверх, громкость растёт, в конце — резкий срез.
@@ -17,11 +18,11 @@ function createRiser({ channel, clock }) {
 
   const hits = createHitLog()
 
-  const params = {
-    // Длина по умолчанию, такты
-    bars: { min: 1, max: 16, value: 4, apply: (v) => (state.bars = v) },
-    from: { min: 100, max: 2000, curve: 'exp', value: 300, apply: (v) => (state.from = v) },
-    to: { min: 2000, max: 16000, curve: 'exp', value: 9000, apply: (v) => (state.to = v) }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    bars: (v) => (state.bars = v),
+    from: (v) => (state.from = v),
+    to: (v) => (state.to = v)
   }
 
   function trigger(time, { velocity = 0.8, bars }) {
@@ -39,7 +40,16 @@ function createRiser({ channel, clock }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createRiser }
+export default defineVoice({
+  type: 'riser',
+  describe: 'Нарастание: белый шум через полосовой фильтр, который за `bars` тактов поднимается снизу вверх, громкость растёт, в конце — резкий срез. Запускается conductor-ом перед дропом (этап 5) или вручную из отладки.',
+  params: {
+    bars: { min: 1, max: 16, default: 4, describe: 'Длина по умолчанию, такты' },
+    from: { min: 100, max: 2000, curve: 'exp', default: 300 },
+    to: { min: 2000, max: 16000, curve: 'exp', default: 9000 }
+  },
+  create: createRiser
+})

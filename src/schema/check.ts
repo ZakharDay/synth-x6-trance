@@ -1,5 +1,5 @@
 import { MODULATOR_PARAMS } from './modulators.ts'
-import { VOICE_LANES } from './sound.ts'
+import { VOICE_LANES, VOICE_PARAMS } from './sound.ts'
 import { patternLength, compactSteps, splitTokens } from './grooves.ts'
 import type { PatchData } from './patch.ts'
 
@@ -8,6 +8,16 @@ import type { PatchData } from './patch.ts'
 // Запускаются только для патча, который уже прошёл схему.
 
 export type Issue = { path: string; message: string }
+
+// Модуляторы и голоса в схеме собираются из описаний типов на лету, поэтому
+// TypeScript не знает их точную форму — описываем то, что нужно проверкам
+type ModulatorSpec = { id: string; type: string; sources?: string[]; hz?: [number, number] }
+type VoiceSpec = {
+  name: string
+  type: string
+  channel: { bus: string; sends?: Record<string, number> }
+  params?: Record<string, number>
+}
 
 // Ближайшее похожее имя — для подсказки при опечатке
 function distance(a: string, b: string): number {
@@ -48,8 +58,9 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
   const error = (path: string, message: string) => errors.push({ path, message })
   const warn = (path: string, message: string) => warnings.push({ path, message })
 
-  const modulators = new Map(patch.modulators.map((m) => [m.id, m]))
-  const voices = new Map(Object.entries(patch.voices))
+  const modulatorList = patch.modulators as unknown as ModulatorSpec[]
+  const modulators = new Map(modulatorList.map((m) => [m.id, m]))
+  const voices = new Map(Object.entries(patch.voices as unknown as Record<string, VoiceSpec>))
   const phases = new Map(patch.structure.phases.map((p) => [p.id, p]))
   const buses = new Set(Object.keys(patch.mix.buses))
   const sends = new Set(Object.keys(patch.mix.sends ?? {}))
@@ -65,7 +76,7 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
   }
 
   // Слой дирижёра: голос или голос.дорожка
-  const lanesOf = (voiceId: string) => VOICE_LANES[voices.get(voiceId)!.type] ?? []
+  const lanesOf = (voiceId: string): string[] => VOICE_LANES[voices.get(voiceId)!.type] ?? []
   const needLayer = (path: string, layer: string) => {
     const [voiceId, lane] = layer.split('.') as [string, string | undefined]
     if (!voices.has(voiceId)) {
@@ -93,20 +104,25 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
       if (!SEND_PARAMS.includes(param)) error(path, `у эффектов нет параметра «${param}».${suggest(param, SEND_PARAMS)}${list(SEND_PARAMS)}`)
       return
     }
-    if (!voices.has(owner)) {
+    const voice = voices.get(owner)
+    if (!voice) {
       error(path, `«${owner}» — не модулятор, не голос и не send.${suggest(owner, [...modulators.keys(), ...voices.keys(), 'send'])}`)
+      return
     }
-    // Параметры голосов проверятся на этапе 2, когда у типов появятся описания
+    const known = Object.keys(VOICE_PARAMS[voice.type] ?? {})
+    if (!known.includes(param)) {
+      error(path, `у голоса «${owner}» (${voice.type}) нет параметра «${param}».${suggest(param, known)}${list(known)}`)
+    }
   }
 
   // --- Модуляторы
   const seen = new Set<string>()
-  patch.modulators.forEach((m, i) => {
+  modulatorList.forEach((m, i) => {
     if (seen.has(m.id)) error(`modulators[${i}].id`, `модулятор «${m.id}» объявлен дважды`)
     seen.add(m.id)
     if (voices.has(m.id)) warn(`modulators[${i}].id`, `«${m.id}» — и модулятор, и голос: в путях «${m.id}.параметр» будет иметься в виду модулятор`)
-    if (m.type === 'sampleHold') m.sources.forEach((s, j) => needModulator(`modulators[${i}].sources[${j}]`, s))
-    if (m.type === 'audioLfo' && m.hz[0] >= m.hz[1]) error(`modulators[${i}].hz`, 'нижняя частота должна быть меньше верхней')
+    ;(m.sources ?? []).forEach((s, j) => needModulator(`modulators[${i}].sources[${j}]`, s))
+    if (m.hz && m.hz[0] >= m.hz[1]) error(`modulators[${i}].hz`, 'нижняя частота должна быть меньше верхней')
   })
 
   // --- Связи
@@ -124,6 +140,12 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
 
   // --- Голоса и микшер
   voices.forEach((voice, id) => {
+    const known = Object.keys(VOICE_PARAMS[voice.type] ?? {})
+    Object.keys(voice.params ?? {}).forEach((param) => {
+      if (!known.includes(param)) {
+        error(`voices.${id}.params.${param}`, `у типа ${voice.type} нет параметра «${param}».${suggest(param, known)}${list(known)}`)
+      }
+    })
     if (!buses.has(voice.channel.bus)) {
       error(`voices.${id}.channel.bus`, `нет шины «${voice.channel.bus}».${suggest(voice.channel.bus, buses)}${list(buses)}`)
     }

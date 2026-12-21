@@ -1,0 +1,76 @@
+import * as Tone from 'tone'
+
+import { percussive, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
+
+// Хэты из шума. Две дорожки: closed (короткий) и open (длинный, на офбит).
+// Закрытый хэт глушит открытый, как на драм-машине.
+
+function createHats({ channel }) {
+  const state = {}
+
+  const noise = new Tone.Noise('white').start()
+
+  const closedFilter = new Tone.Filter({ type: 'highpass', frequency: 8000, rolloff: -24 })
+  const closedGain = new Tone.Gain(0)
+
+  const openFilter = new Tone.Filter({ type: 'highpass', frequency: 6500, rolloff: -24 })
+  const openBand = new Tone.Filter({ type: 'peaking', frequency: 9500, Q: 1.2, gain: 6 })
+  const openGain = new Tone.Gain(0)
+
+  noise.chain(closedFilter, closedGain, channel)
+  noise.chain(openFilter, openBand, openGain, channel)
+
+  const hits = createHitLog()
+
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    pan: (v, time) => channel.pan.linearRampToValueAtTime(v, time),
+    tone: (v, time) => {
+      closedFilter.frequency.linearRampToValueAtTime(v, time)
+      openFilter.frequency.linearRampToValueAtTime(v * 0.8, time)
+    },
+    closedDecay: (v) => (state.closedDecay = v),
+    openDecay: (v) => (state.openDecay = v),
+    closedLevel: (v) => (state.closedLevel = v),
+    openLevel: (v) => (state.openLevel = v)
+  }
+
+  function trigger(time, { velocity = 1, lane }) {
+    if (lane === 'open') {
+      percussive(openGain.gain, time, {
+        peak: velocity * state.openLevel,
+        attack: 0.002,
+        decay: state.openDecay
+      })
+    } else {
+      // Глушим открытый хэт
+      openGain.gain.cancelAndHoldAtTime(time)
+      openGain.gain.linearRampToValueAtTime(0, time + 0.004)
+
+      percussive(closedGain.gain, time, {
+        peak: velocity * state.closedLevel,
+        decay: state.closedDecay
+      })
+    }
+
+    hits.add(time)
+  }
+
+  return { apply, trigger, hits }
+}
+
+export default defineVoice({
+  type: 'hats',
+  describe: 'Хэты из шума. Две дорожки: closed (короткий) и open (длинный, на офбит). Закрытый хэт глушит открытый, как на драм-машине.',
+  params: {
+    pan: { min: -1, max: 1, default: 0 },
+    tone: { min: 3000, max: 13000, curve: 'exp', default: 8000, describe: 'Яркость: срез ФВЧ закрытого хэта, Гц (открытый — на шаг ниже)' },
+    closedDecay: { min: 0.01, max: 0.15, curve: 'exp', default: 0.035 },
+    openDecay: { min: 0.05, max: 0.8, curve: 'exp', default: 0.22 },
+    closedLevel: { min: 0, max: 1, default: 0.45, describe: 'Баланс дорожек' },
+    openLevel: { min: 0, max: 1, default: 0.8 }
+  },
+  capabilities: { lanes: ['closed', 'open'] },
+  create: createHats
+})

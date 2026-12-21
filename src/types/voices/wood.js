@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
 import { percussive, createHitLog } from './envelope.js'
+import { defineVoice } from '../define.ts'
 
 // Деревянная перкуссия: FM-щипок с негармоничным модулятором (дерево,
 // маримба, полый ствол) и лёгким спадом высоты в атаке.
@@ -22,19 +23,12 @@ function createWood({ channel }) {
 
   const hits = createHitLog()
 
-  const params = {
-    // Затухание, с
-    decay: { min: 0.03, max: 0.6, curve: 'exp', value: 0.16, apply: (v) => (state.decay = v) },
-    // Жёсткость удара: начальный индекс FM
-    hardness: { min: 0, max: 4, value: 1.6, apply: (v) => (state.hardness = v) },
-    // На сколько выше начинается удар (доля частоты)
-    pitchDrop: { min: 0, max: 0.5, value: 0.08, apply: (v) => (state.pitchDrop = v) },
-    pan: {
-      min: -1,
-      max: 1,
-      value: -0.2,
-      apply: (v, time) => panner.pan.linearRampToValueAtTime(v, time)
-    }
+  // Как значения параметров попадают в звук (диапазоны — в описании типа)
+  const apply = {
+    decay: (v) => (state.decay = v),
+    hardness: (v) => (state.hardness = v),
+    pitchDrop: (v) => (state.pitchDrop = v),
+    pan: (v, time) => panner.pan.linearRampToValueAtTime(v, time)
   }
 
   function trigger(time, { velocity = 1, note }) {
@@ -58,7 +52,17 @@ function createWood({ channel }) {
     hits.add(time)
   }
 
-  return { params, trigger, hits }
+  return { apply, trigger, hits }
 }
 
-export { createWood }
+export default defineVoice({
+  type: 'wood',
+  describe: 'Деревянная перкуссия: FM-щипок с негармоничным модулятором (дерево, маримба, полый ствол) и лёгким спадом высоты в атаке. Ритм задаёт евклидов модулятор, ноты — квантайзер.',
+  params: {
+    decay: { min: 0.03, max: 0.6, curve: 'exp', default: 0.16, describe: 'Затухание, с' },
+    hardness: { min: 0, max: 4, default: 1.6, describe: 'Жёсткость удара: начальный индекс FM' },
+    pitchDrop: { min: 0, max: 0.5, default: 0.08, describe: 'На сколько выше начинается удар (доля частоты)' },
+    pan: { min: -1, max: 1, default: -0.2 }
+  },
+  create: createWood
+})
