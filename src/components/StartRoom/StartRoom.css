@@ -14,9 +14,23 @@
     color: var(--text-bright);
   }
 
-  .patch {
+  .patches {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 20px;
+    padding: 0 16px;
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--label);
+    color: var(--text-bright);
+
+    a {
+      color: var(--label);
+      text-underline-offset: 3px;
+
+      &:hover {
+        color: var(--text-bright);
+      }
+    }
   }
 }

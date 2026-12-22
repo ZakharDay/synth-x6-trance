@@ -62,11 +62,11 @@ export default class App extends PureComponent<Props, State> {
   render() {
     const { engine, patches } = this.props
     const { room, running } = this.state
-    const { id, title } = engine.patch.meta
+    const { id } = engine.patch.meta
 
     switch (room) {
       case 'start':
-        return <StartRoom patch={`${id} · ${title}`} onStart={this.handleStart} />
+        return <StartRoom current={id} patches={patches} onStart={this.handleStart} />
       case 'debug':
         return <DebugView engine={engine} patches={patches} running={running} onToggle={this.toggle} />
       case 'wall':
