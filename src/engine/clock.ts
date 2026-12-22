@@ -6,7 +6,22 @@ import * as Tone from 'tone'
 const BEATS_PER_BAR = 4
 const STEPS_PER_BAR = 16
 
+// Насколько вперёд планируется звук, с. Это запас на подвисания страницы:
+// если она занята дольше, ноты опаздывают и звук рвётся. Больше запас —
+// позже слышны касания и правки в секвенсоре.
+const LOOK_AHEAD = 0.2
+// Как часто просыпается планировщик, с
+const UPDATE_INTERVAL = 0.05
+
 function createClock({ bpm }: { bpm: number }) {
+  // Офлайн-рендер (замер громкости) идёт по своим часам, запас ему не нужен
+  const context = Tone.getContext()
+  if (!context.isOffline) {
+    context.lookAhead = LOOK_AHEAD
+    // Tone при смене запаса меняет и частоту, поэтому задаём её после
+    if (context instanceof Tone.Context) context.updateInterval = UPDATE_INTERVAL
+  }
+
   const transport = Tone.getTransport()
   transport.bpm.value = bpm
   transport.timeSignature = BEATS_PER_BAR
