@@ -110,6 +110,26 @@ export default class SequencerPanel extends Component<Props, State> {
   playing: string | null = null
   copiedTimer: ReturnType<typeof setTimeout> | undefined
 
+  componentDidMount() {
+    this.revealTab()
+  }
+
+  componentDidUpdate(_: Props, { shown }: State) {
+    if (shown !== this.state.shown) this.revealTab()
+  }
+
+  // Вкладок много — открытая встаёт в середину, чтобы были видны соседние.
+  // Двигаем только ряд вкладок: scrollIntoView прокрутил бы и стену
+  revealTab() {
+    const tabs = this.tabs.current
+    const tab = tabs?.querySelector<HTMLElement>('.is-selected')
+    if (!tabs || !tab) return
+    const [row, own] = [tabs.getBoundingClientRect(), tab.getBoundingClientRect()]
+    // Стена может быть уменьшена, а прокрутка считается в исходных пикселях
+    const scale = row.width / tabs.offsetWidth || 1
+    tabs.scrollLeft += (own.left + own.width / 2 - row.left - row.width / 2) / scale
+  }
+
   componentWillUnmount() {
     clearTimeout(this.copiedTimer)
   }

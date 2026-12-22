@@ -3,10 +3,31 @@
     display: flex;
     gap: 2px;
     margin-left: 8px;
+
+    /* Вкладкам не хватает места — прокручиваются они, а имя панели
+       и кнопки справа остаются на виду */
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+
+  .PanelHead .name,
+  .PanelHead .actions {
+    flex-shrink: 0;
+  }
+
+  /* Подробности сжимаются первыми, но не исчезают совсем */
+  .PanelHead .meta {
+    flex-shrink: 1000;
+    min-width: 40px;
   }
 
   .tab {
     position: relative;
+    flex-shrink: 0;
 
     /* Точка — эта секвенция играет сейчас */
     &.is-playing::before {
