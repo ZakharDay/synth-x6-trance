@@ -2,10 +2,10 @@ import { voiceTypes } from '../types/voices/index.ts'
 import { modulatorTypes } from '../types/modulators/index.ts'
 import type { PatchData } from '../schema/patch.ts'
 import { simulate, type Simulation } from './simulate.ts'
-import { barSpan, layerName, named, num, plural, table } from './words.ts'
+import { barSpan, clockTime, layerName, named, num, plural, table } from './words.ts'
 
 // Сравнение двух патчей словами музыки: что поменялось в записи и как это
-// сказалось на том, что играет.
+// сказалось на том, что играет. Для разных треков — краткая сводка.
 
 type Data = Record<string, unknown>
 type Change = { path: string[]; before: unknown; after: unknown }
@@ -49,7 +49,94 @@ function show(value: unknown): string {
 
 const line = (what: string, { before, after }: Change) => `${what}: ${show(before)} → ${show(after)}`
 
-export function diff(a: PatchData, b: PatchData): string {
+export type DiffOptions = {
+  // Полный список или краткая сводка; не задано — решает родство патчей
+  mode?: 'full' | 'short'
+}
+
+export function diff(a: PatchData, b: PatchData, { mode }: DiffOptions = {}): string {
+  const short = mode ? mode === 'short' : kinship(a, b) < RELATED
+  return short ? summary(a, b, !mode) : fullDiff(a, b)
+}
+
+// Версии одного трека держатся на общих id (правило руководства), у разных
+// треков их мало, и полный список превращается в перечень двух патчей
+const RELATED = 0.5
+
+function kinship(a: PatchData, b: PatchData): number {
+  const ids = (patch: PatchData) =>
+    new Set([
+      ...patch.structure.phases.map((phase) => `phase ${phase.id}`),
+      ...Object.keys(patch.voices).map((id) => `voice ${id}`),
+      ...Object.keys(patch.grooves).map((id) => `groove ${id}`),
+      ...patch.modulators.map((m) => `modulator ${m.id}`)
+    ])
+  const [before, after] = [ids(a), ids(b)]
+  const common = [...before].filter((id) => after.has(id)).length
+  return common / Math.min(before.size, after.size)
+}
+
+// Два трека рядом: паспорт, форма, гармония и голоса по типам
+function summary(a: PatchData, b: PatchData, automatic: boolean): string {
+  const both = (title: string, value: (patch: PatchData) => string) => [title, value(a), value(b)]
+  const count = (names: string[]) => {
+    const seen = new Map<string, number>()
+    names.forEach((name) => seen.set(name, (seen.get(name) ?? 0) + 1))
+    return [...seen].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name))
+  }
+  const rows = (left: string[], right: string[], title = '') => Array.from({ length: Math.max(left.length, right.length) }, (_, i) => [i ? '' : title, left[i] ?? '', right[i] ?? ''])
+
+  const sections = (patch: PatchData) => patch.structure.phases.map((phase) => `${phase.name} ${barSpan(phase.bars)}, ${phase.groove}`)
+  const harmony = (patch: PatchData) =>
+    Object.entries(patch.grooves).flatMap(([id, groove]) => {
+      const variants = groove.harmony?.variants ?? [groove.harmony?.chords ?? []]
+      return variants.map((chords, i) => `${id}${variants.length > 1 ? ` №${i + 1}` : ''}: ${chords.join(' ') || 'не задана'}`)
+    })
+
+  const runs = new Map([a, b].map((patch) => [patch, simulate(patch)]))
+  const voices = (patch: PatchData, type: string) =>
+    Object.entries(patch.voices)
+      .filter(([, voice]) => voice.type === type)
+      .map(([id, voice]) => {
+        if (voiceTypes[type]!.capabilities?.continuous) return `${voice.name} постоянно`
+        const events = runs.get(patch)!.hits.filter((hit) => hit.voice === id).length
+        const perBar = events / patch.structure.cycleBars
+        return `${voice.name} ${perBar < 0.1 ? plural(events, 'раз', 'раза', 'раз') : `${num(Number(perBar.toFixed(1)))}/такт`}`
+      })
+      .join(', ') || '—'
+  const types = Object.keys(voiceTypes).filter((type) => [a, b].some((patch) => Object.values(patch.voices).some((voice) => voice.type === type)))
+
+  return [
+    `${a.meta.id} «${a.meta.title}» и ${b.meta.id} «${b.meta.title}» — краткая сводка`,
+    ...(automatic ? ['Общих id мало: похоже, это разные треки.'] : []),
+    '',
+    ...table([
+      both('', (patch) => patch.meta.id),
+      both('Темп', ({ meta }) => `${meta.bpm} BPM`),
+      both('Лад мелодий', ({ meta }) => `${meta.root} ${meta.harmonyScale ?? 'minor'}`),
+      both('Цикл', ({ meta, structure }) => `${plural(structure.cycleBars, 'такт', 'такта', 'тактов')} (${clockTime((structure.cycleBars * 240) / meta.bpm)})`),
+      ['', '', ''],
+      ['СЕКЦИИ', 'такты, грув', ''],
+      ...rows(sections(a), sections(b)),
+      ['', '', ''],
+      ['АККОРДЫ', 'по грувам', ''],
+      ...rows(harmony(a), harmony(b)),
+      ['', '', ''],
+      ['ГОЛОСА', 'событий в среднем за цикл', ''],
+      ...types.map((type) => both(type, (patch) => voices(patch, type))),
+      ['', '', ''],
+      ['УСТРОЙСТВО', '', ''],
+      ...rows(...([a, b].map((patch) => count(patch.modulators.map((m) => m.type))) as [string[], string[]]), 'Модуляторы'),
+      both('Связи', (patch) => `${patch.routes.length} и ${plural(patch.triggers?.length ?? 0, 'запуск', 'запуска', 'запусков')} голоса`),
+      both('Шины', (patch) => Object.keys(patch.mix.buses).join(', ')),
+      both('Возвраты', (patch) => Object.keys(patch.mix.returns ?? {}).join(', ') || 'нет')
+    ]),
+    '',
+    'Все изменения списком: та же команда с ключом --full'
+  ].join('\n')
+}
+
+function fullDiff(a: PatchData, b: PatchData): string {
   const before = keyed(a)
   const after = keyed(b)
   const sections: [string, string[]][] = [

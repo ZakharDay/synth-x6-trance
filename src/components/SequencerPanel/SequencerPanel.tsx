@@ -38,14 +38,18 @@ type View = { key: string; label: string } & (
   | { sequence: MelodicSequence; variant: number }
 )
 
-function viewsOf(sequence: Sequence): View[] {
+function viewsOf(sequence: Sequence, _: number, all: Sequence[]): View[] {
   if (sequence.kind === 'melodic') {
-    return sequence.variantLabels.map((own, variant) => ({
-      key: `${sequence.id}#${variant}`,
-      label: own ?? t('sequencer.variant', { n: variant + 1 }),
-      sequence,
-      variant
-    }))
+    // Мелодия одна на весь трек — хватает имени варианта, иначе надо сказать,
+    // откуда она: секция, а если секций несколько — грув (секции есть в шапке)
+    const alone = all.length === 1
+    const single = sequence.variantLabels.length === 1
+    const place = sequence.phases.length === 1 ? sequence.title : sequence.groove
+
+    return sequence.variantLabels.map((own, variant) => {
+      const label = alone ? (own ?? t('sequencer.variant', { n: variant + 1 })) : single ? (own ?? sequence.title) : `${place} · ${own ?? variant + 1}`
+      return { key: `${sequence.id}#${variant}`, label, sequence, variant }
+    })
   }
   const lane = sequence.lane ? `${t(`lanes.${sequence.lane}`)} · ` : ''
   return [{ key: sequence.id, label: lane + sequence.title, sequence, variant: null }]
@@ -66,7 +70,7 @@ function metaOf(view: View): string {
     : select
       ? t('sequencer.selectedBy', { select })
       : ''
-  return t('sequencer.melodicMeta', { size, sections: sequence.title, order })
+  return [size, sequence.title, order].filter(Boolean).join(' · ')
 }
 
 type Props = { shell: TileShell; voice: string; spec: VoiceSpec; onClose(): void }

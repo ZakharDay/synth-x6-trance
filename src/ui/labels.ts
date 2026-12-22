@@ -56,7 +56,6 @@ export const DEFAULT_LABELS = {
     title: 'Секвенсор · {name}',
     empty: 'нет секвенций',
     meta: '{size} · грув {groove}',
-    melodicMeta: '{size} · {sections} · {order}',
     inOrder: 'по порядку {order}',
     selectedBy: 'выбирает {select}',
     variant: 'вариант {n}',
