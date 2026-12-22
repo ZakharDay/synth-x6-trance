@@ -153,6 +153,7 @@ function createEngine(input: PatchInput, options: { seed?: number } = {}) {
     }
 
     running = true
+    mixer.setOutput(true)
     clock.start()
   }
 
@@ -160,6 +161,7 @@ function createEngine(input: PatchInput, options: { seed?: number } = {}) {
     if (!running) return
 
     running = false
+    mixer.setOutput(false)
     clock.stop()
     history.clear()
     sequencer.reset()

@@ -32,6 +32,10 @@ import type { ChannelSpec, MixSpec } from '../schema/sound.ts'
 
 const STEREO = { channelCount: 2 }
 const MUTE_RAMP = 0.01
+// Открытие и закрытие общего выхода, с. Открытие короче запаса перед первым
+// тиком (clock.start), чтобы первый удар прозвучал целиком
+const OUTPUT_OPEN = 0.05
+const OUTPUT_CLOSE = 0.3
 
 // Звено цепочки: запись из патча и созданный по ней эффект
 type ChainLink = { entry: EffectSpec; effect: EffectInstance }
@@ -79,10 +83,21 @@ function createMixer(mix: MixSpec) {
     from.chain(...nodes, to)
   }
 
+  // Общий выход закрыт, пока прибор не играет: генераторы шума у постоянных
+  // голосов (океан, цикады) работают с момента создания
+  const output = new Tone.Gain({ ...STEREO, gain: 0 })
+
   // Мастер: громкость → цепочка (обычно компрессор и лимитер) → выход
   const masterChain = buildChain(masterSpec.chain)
-  connectChain(master, masterChain, Tone.getDestination())
-  ;(masterChain.at(-1)?.effect.node ?? master).connect(meter)
+  connectChain(master, masterChain, output)
+  output.toDestination()
+  output.connect(meter)
+
+  function setOutput(open: boolean) {
+    const now = Tone.now()
+    output.gain.cancelAndHoldAtTime(now)
+    output.gain.linearRampToValueAtTime(open ? 1 : 0, now + (open ? OUTPUT_OPEN : OUTPUT_CLOSE))
+  }
 
   // Sidechain: шины, которые приседают от удара источника (обычно бочки)
   const sidechain = mix.sidechain ?? null
@@ -317,6 +332,7 @@ function createMixer(mix: MixSpec) {
     sidechainSource: sidechain?.source ?? null,
     createChannel,
     channelOutput,
+    setOutput,
     duck,
     setMute,
     isMuted,
