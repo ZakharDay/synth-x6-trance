@@ -57,7 +57,7 @@ export default definePatch({
     { id: 'heat', name: 'Плавный рандом', label: 'пэд, зал', type: 'smoothRandom', period: 17 },
     { id: 'sway', name: 'LFO 5 тактов', label: 'панорама', type: 'lfo', shape: 'sine', period: 5 },
     { id: 'chirr', name: 'Аудио-LFO', label: 'сверчки', type: 'audioLfo', hz: [40, 80], rate: 0.3 },
-    // Источник один: среднее двух почти всегда у середины и выбирает один вариант
+    // Источник один: среднее двух тянется к середине, и второй вариант звучал бы чаще других
     { id: 'pick', name: 'S&H 4 такта', label: 'acid · цитра', type: 'sampleHold', sources: ['ridge'], interval: 4 },
     { id: 'turn', name: 'S&H 16 тактов', label: 'прогрессия', type: 'sampleHold', sources: ['haze', 'heat'], interval: 16 },
     { id: 'turingTek', name: 'Turing-петля', label: 'ноты тека', type: 'turing', length: 8, stepsPerBar: 16, chance: 0.03 },

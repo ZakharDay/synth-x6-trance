@@ -2,8 +2,9 @@ import { describeArrangement, normalizeConductor, type MapRow } from '../engine/
 import { midiToNote, noteToMidi, SCALES, NOTE_NAMES } from '../engine/music.ts'
 import { returnParams } from '../types/effects/index.ts'
 import { voiceTypes } from '../types/voices/index.ts'
+import type { ArpSpec, MelodicSpec } from '../schema/grooves.ts'
 import type { PatchData } from '../schema/patch.ts'
-import { simulate, type Hit, type Simulation } from './simulate.ts'
+import { choiceKey, simulate, type Hit, type Simulation } from './simulate.ts'
 import { barSpan, chainWords, clockTime, layerName, named, num, percent, plural, table } from './words.ts'
 
 // Осмотр патча без звука: паспорт, форма, аранжировка, ноты, связи и
@@ -12,6 +13,11 @@ import { barSpan, chainWords, clockTime, layerName, named, num, percent, plural,
 const STEPS = 16
 // Замечание, если параметр упирается в край диапазона дольше этой доли времени
 const CLIPPED = 0.25
+// Вариант «почти не звучит», если его доля меньше этой части от равной.
+// Выбор бывает случайным, поэтому смотрим два срока: первый цикл (что услышат
+// с этим зерном) и несколько циклов (не заперт ли вариант самой настройкой)
+const RARE = 0.25
+const CHOICE_CYCLES = 8
 
 export type InspectOptions = {
   seed?: number
@@ -32,7 +38,7 @@ export function inspect(patch: PatchData, options: InspectOptions = {}): string 
     ...block('Что играют голоса', voicesSummary(patch, simulation)),
     ...block('Связи', connections(patch, simulation)),
     ...block('Микшер', mixer(patch)),
-    ...block('Замечания', remarks(patch, simulation))
+    ...block('Замечания', remarks(patch, simulation, options.seed))
   ].join('\n')
 }
 
@@ -144,7 +150,7 @@ function melodic(hits: Hit[], bars: Simulation['bars']): boolean {
   })
 }
 
-function connections(patch: PatchData, { targets }: Simulation): string[] {
+function connections(patch: PatchData, { targets, choices }: Simulation): string[] {
   const { conductor } = patch
   const lines: string[] = []
 
@@ -168,10 +174,10 @@ function connections(patch: PatchData, { targets }: Simulation): string[] {
   triggers.forEach(({ from, to, note }) => {
     lines.push(`  ${named(patch, from)} запускает ${named(patch, to)}${note ? `, ноту даёт ${named(patch, note.source)} в пределах ${note.low}…${note.high}` : ''}`)
   })
-  Object.entries(patch.grooves).forEach(([id, groove]) => {
-    if (groove.harmony?.select) lines.push(`  ${named(patch, groove.harmony.select)} выбирает прогрессию грува ${id} (вариантов ${groove.harmony.variants?.length ?? 1})`)
+  findChoices(patch).forEach((choice) => {
+    const shares = choiceShares(choice, choices)
+    lines.push(`  ${choice.name}: ${choiceRule(patch, choice)}${shares ? ` — ${choice.options.map((option, i) => `${option} ${percent(shares[i]!)}`).join(' · ')}` : ' — не играет'}`)
   })
-  selects(patch).forEach(({ lane, groove, select }) => lines.push(`  ${named(patch, select)} выбирает вариант: ${layerName(patch, lane)}, грув ${groove}`))
   if (conductor?.energy) lines.push(`  ${named(patch, conductor.energy.source)} — энергия: дирижёр открывает по ней слои ${Object.keys(conductor.energy.gates ?? {}).join(', ') || '(порогов нет)'}`)
   return lines.length ? lines : ['  нет']
 }
@@ -183,18 +189,74 @@ function authorValue(patch: PatchData, owner: string, param: string): number | u
   return spec ? returnParams(spec)[param]?.default : undefined
 }
 
-// Где модулятор выбирает вариант паттерна
-function selects(patch: PatchData): { lane: string; groove: string; select: string }[] {
-  const found: { lane: string; groove: string; select: string }[] = []
-  Object.entries(patch.grooves).forEach(([groove, { patterns }]) => {
+// Место в патче, где из нескольких вариантов звучит один: прогрессия,
+// мелодия или режим арпеджио
+type Choice = {
+  name: string
+  groove: string
+  lane: string
+  // Секции, где действует именно этот паттерн
+  phaseIds: string[]
+  // Как варианты подписаны в выводе и под какими ключами их считает прогон
+  options: string[]
+  keys: string[]
+  select?: string
+  cycle?: boolean
+  fixed?: number
+}
+
+function findChoices(patch: PatchData): Choice[] {
+  const found: Choice[] = []
+  Object.entries(patch.grooves).forEach(([groove, { harmony, patterns }]) => {
+    const phaseIds = patch.structure.phases.filter((phase) => phase.groove === groove).map((phase) => phase.id)
+    const numbered = (count: number) => ({ options: Array.from({ length: count }, (_, i) => `№${i + 1}`), keys: Array.from({ length: count }, (_, i) => String(i)) })
+
+    if (harmony?.variants && harmony.variants.length > 1) {
+      found.push({ name: `прогрессия, грув ${groove}`, groove, lane: 'harmony', phaseIds, ...numbered(harmony.variants.length), select: harmony.select })
+    }
+
+    const add = (lane: string, pattern: unknown, inPhases: string[], place = '') => {
+      if (!pattern || typeof pattern !== 'object') return
+      const name = `${layerName(patch, lane)}, грув ${groove}${place}`
+      if ('variants' in pattern) {
+        const { variants, select, cycle, defaultVariant } = pattern as MelodicSpec
+        if (!variants || variants.length < 2) return
+        found.push({ name, groove, lane, phaseIds: inPhases, ...numbered(variants.length), select, cycle: Boolean(cycle), fixed: defaultVariant })
+      } else if ('arp' in pattern) {
+        const { modes = [], select } = (pattern as { arp: ArpSpec }).arp
+        if (modes.length > 1) found.push({ name, groove, lane, phaseIds: inPhases, options: modes, keys: modes, select })
+      }
+    }
+
     Object.entries(patterns).forEach(([lane, pattern]) => {
-      JSON.stringify(pattern, (key, value) => {
-        if (key === 'select') found.push({ lane, groove, select: value })
-        return value
-      })
+      if (typeof pattern === 'object' && 'phases' in pattern) {
+        const own = Object.keys(pattern.phases)
+        own.forEach((phaseId) => add(lane, pattern.phases[phaseId], [phaseId], `, секция ${phaseId}`))
+        add(lane, pattern.default, phaseIds.filter((id) => !own.includes(id)))
+      } else {
+        add(lane, pattern, phaseIds)
+      }
     })
   })
   return found
+}
+
+// Доли вариантов по времени; null — выбор ни разу не понадобился
+function choiceShares({ groove, lane, phaseIds, keys }: Choice, counts: Simulation['choices']): number[] | null {
+  const played = keys.map((key) => phaseIds.reduce((sum, phaseId) => sum + (counts[choiceKey(groove, lane, phaseId)]?.[key] ?? 0), 0))
+  const total = played.reduce((sum, count) => sum + count, 0)
+  return total ? played.map((count) => count / total) : null
+}
+
+function rareOptions(choice: Choice, counts: Simulation['choices']): string[] {
+  const shares = choiceShares(choice, counts)
+  return shares ? choice.options.filter((_, i) => shares[i]! <= RARE / shares.length + 1e-9) : []
+}
+
+function choiceRule(patch: PatchData, { select, cycle, fixed }: Choice): string {
+  if (fixed !== undefined) return `всегда №${fixed + 1} (defaultVariant)`
+  if (cycle) return 'варианты по порядку (cycle)'
+  return select ? `вариант выбирает ${named(patch, select)}` : 'всегда первый: нет ни select, ни cycle'
 }
 
 function mixer(patch: PatchData): string[] {
@@ -214,7 +276,7 @@ function mixer(patch: PatchData): string[] {
 }
 
 // На что обратить внимание: не ошибки (их ловит проверка), а подозрения
-function remarks(patch: PatchData, { hits, targets, bars }: Simulation): string[] {
+function remarks(patch: PatchData, { hits, targets, bars, choices }: Simulation, seed?: number): string[] {
   const lines: string[] = []
 
   Object.entries(patch.voices).forEach(([id, spec]) => {
@@ -243,8 +305,7 @@ function remarks(patch: PatchData, { hits, targets, bars }: Simulation): string[
     ...patch.routes.map((route) => route.from),
     ...(patch.triggers ?? []).flatMap(({ from, note }) => [from, note?.source]),
     ...patch.modulators.flatMap((m) => m.sources ?? []),
-    ...Object.values(patch.grooves).map((groove) => groove.harmony?.select),
-    ...selects(patch).map(({ select }) => select),
+    ...findChoices(patch).map(({ select }) => select),
     patch.conductor?.energy?.source
   ])
   patch.modulators.filter((m) => !used.has(m.id)).forEach((m) => lines.push(`${named(patch, m.id)} ни на что не влияет`))
@@ -252,6 +313,25 @@ function remarks(patch: PatchData, { hits, targets, bars }: Simulation): string[
   Object.entries(targets).forEach(([path, { clipped }]) => {
     if (clipped > CLIPPED) lines.push(`${path} ${percent(clipped)} времени стоит на краю диапазона: связи слишком сильные или авторское значение у края`)
   })
+
+  // Варианты, до которых дело почти не доходит. Закреплённый defaultVariant —
+  // решение автора, о нём не напоминаем
+  const { choices: later } = simulate(patch, { seed, bars: patch.structure.cycleBars * CHOICE_CYCLES })
+  findChoices(patch)
+    .filter(({ fixed }) => fixed === undefined)
+    .forEach((choice) => {
+      const always = rareOptions(choice, later)
+      const first = rareOptions(choice, choices).filter((option) => !always.includes(option))
+      if (always.length) {
+        const why = choice.cycle
+          ? 'нет в cycle или секция кончается раньше'
+          : choice.select
+            ? `${named(patch, choice.select)} почти не даёт нужных значений`
+            : 'нет ни select, ни cycle'
+        lines.push(`${choice.name}: и за ${plural(CHOICE_CYCLES, 'цикл', 'цикла', 'циклов')} почти не звучит ${always.join(', ')} — ${why}`)
+      }
+      if (first.length) lines.push(`${choice.name}: в первом цикле почти не звучит ${first.join(', ')} — так выпало с этим зерном, дальше появится`)
+    })
 
   // Ноты мимо лада мелодий: краска, если их мало
   const degrees = SCALES[patch.meta.harmonyScale ?? 'minor']

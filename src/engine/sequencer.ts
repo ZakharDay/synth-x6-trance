@@ -157,6 +157,8 @@ export type StepState = {
   time: number
   phaseId: string
   arpMode: ArpMode | null
+  // Режим каждого арпеджио, сыгравшего на этом шаге
+  arpModes: Record<string, ArpMode>
   lanes: Record<string, LanePosition>
   groove: string
   chord: string
@@ -176,6 +178,7 @@ type StepContext = {
   stepSeconds: number
   lanes: Record<string, LanePosition>
   arpMode: ArpMode | null
+  arpModes: Record<string, ArpMode>
 }
 
 type SequencerOptions = {
@@ -848,6 +851,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
 
         const mode = pattern.modeOverride ?? pattern.modes[pick(pattern.modes.length, valueOf(values, pattern.select))]!
         context.arpMode = mode
+        context.arpModes[laneKey] = mode
 
         target.trigger(time, {
           velocity,
@@ -885,6 +889,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
       phaseId: position.phaseId,
       lanes: {},
       arpMode: null,
+      arpModes: {},
       phaseStep: Math.round((position.cycleBar - phases[position.phaseIndex]!.bars[0]) * STEPS_PER_BAR),
       stepSeconds: clock.barsToSeconds(1 / STEPS_PER_BAR)
     }
@@ -895,6 +900,7 @@ function createSequencer({ clock, structure, voices, grooves, phases, layers = {
       time,
       phaseId: position.phaseId,
       arpMode: context.arpMode,
+      arpModes: context.arpModes,
       lanes: context.lanes,
       groove: groove.id,
       chord: harmony.names[variantIndex]![chordIndex]!,

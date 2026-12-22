@@ -37,7 +37,13 @@ export type Simulation = {
   // Что происходило с модулируемыми параметрами: крайние значения и доля
   // времени на краю диапазона (упёрся)
   targets: Record<string, { min: number; max: number; clipped: number }>
+  // Сколько шагов играл каждый вариант: ключ — choiceKey(), внутри — номер
+  // варианта (с нуля) или режим арпеджио
+  choices: Record<string, Record<string, number>>
 }
+
+// Дорожка в груве и секции; у прогрессии вместо дорожки — 'harmony'
+export const choiceKey = (groove: string, lane: string, phaseId: string) => `${groove}/${lane}/${phaseId}`
 
 export function simulate(patch: PatchData, options: { seed?: number; bars?: number } = {}): Simulation {
   const seed = options.seed ?? patch.meta.seed ?? 1
@@ -97,7 +103,19 @@ export function simulate(patch: PatchData, options: { seed?: number; bars?: numb
 
   const bars: Simulation['bars'] = []
   const targets: Simulation['targets'] = {}
+  const choices: Simulation['choices'] = {}
   const ticks = length * TICKS_PER_BAR
+
+  const countChoices = (time: number) => {
+    const { groove, phaseId, lanes, arpModes, harmonyVariant } = sequencer.stateAt(time)!
+    const count = (lane: string, choice: string | number) => {
+      const seen = (choices[choiceKey(groove, lane, phaseId)] ??= {})
+      seen[choice] = (seen[choice] ?? 0) + 1
+    }
+    count('harmony', harmonyVariant)
+    Object.entries(lanes).forEach(([lane, { variant }]) => count(lane, variant))
+    Object.entries(arpModes).forEach(([lane, mode]) => count(lane, mode))
+  }
 
   // Порядок как у транспорта Tone: шаг секвенсора заводится раньше тика
   // модуляции, поэтому на общей границе идёт первым и видит прошлый кадр.
@@ -125,11 +143,12 @@ export function simulate(patch: PatchData, options: { seed?: number; bars?: numb
     })
 
     if (tick === 0) sequencer.step(time)
+    if (isStep) countChoices(time)
     if (tick % TICKS_PER_BAR === 0) {
       const step = sequencer.stateAt(time)!
       bars.push({ frame, form: conductor.stateAt(time)!, chord: step.chord, groove: step.groove })
     }
   }
 
-  return { hits, bars, targets }
+  return { hits, bars, targets, choices }
 }
