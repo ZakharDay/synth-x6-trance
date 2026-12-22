@@ -3,10 +3,11 @@ import type { PatchInput } from '../schema/patch.ts'
 import v001 from './patch-v001-island.ts'
 import v002 from './patch-v002-dune.ts'
 import v003 from './patch-v003-orbit.ts'
+import v004 from './patch-v004-aurora.ts'
 
 // Все версии патча. Новая версия — новый файл patch-vNNN-<имя>.ts,
 // импорт здесь и строка в списке. По умолчанию играет последняя.
-const patches: PatchInput[] = [v001, v002, v003]
+const patches: PatchInput[] = [v001, v002, v003, v004]
 
 function listPatches() {
   return patches.map(({ meta }) => ({ id: meta.id, title: meta.title }))
