@@ -56,7 +56,9 @@ export default definePatch({
     { id: 'sweep', name: 'LFO 16 тактов', label: 'лид · срез', type: 'lfo', shape: 'sine', period: 16, phase: -0.344 },
     // Один ход на весь трек: темнее всего в «Дороге», ярче всего в «Страхе»
     // и начале «Гребня» (вершина на такте 88: 0.5 − 88 / 128 = −0.1875)
-    { id: 'journey', name: 'LFO 128 тактов', label: 'весь путь', type: 'lfo', shape: 'sine', period: 128, phase: -0.1875 }
+    { id: 'journey', name: 'LFO 128 тактов', label: 'весь путь', type: 'lfo', shape: 'sine', period: 128, phase: -0.1875 },
+    // Новое случайное число каждый такт: какая сцена с механизмами выпадет
+    { id: 'hazard', name: 'Кубик', label: 'механизмы', type: 'dice', stepsPerBar: 1, chance: 1 }
   ],
 
   routes: [
@@ -119,6 +121,31 @@ export default definePatch({
       type: 'hats',
       channel: { bus: 'drums', volume: -14.5 },
       params: { tone: 8500, openDecay: 0.13, openLevel: 0.8 }
+    },
+    // Механизмы: пресс бьёт, привод едет, проводка искрит. Все далеко: прямой
+    // звук тихий, слышно в основном зал
+    impact: {
+      name: 'Пресс',
+      type: 'press',
+      // Далеко, в глубине цеха: прямой звук тихий, слышно в основном зал
+      // night и гул thunder
+      channel: { bus: 'drums', volume: -18, sends: { thunder: 7, night: 9 } },
+      // Низкий, но звонкий: лязг длинный и громче толчка
+      params: { punch: 0.45, metal: 1, decay: 0.5, latch: 0.8, tone: 1000 }
+    },
+    servo: {
+      name: 'Привод',
+      type: 'servo',
+      channel: { bus: 'drums', volume: -16, pan: -0.35, sends: { night: 8 } },
+      // Вязкий: разгоняется тяжело, зубья проворачиваются по одному
+      params: { travel: 0.9, drag: 0.85, gear: 13, stop: 0.35, tone: 550 }
+    },
+    spark: {
+      name: 'Разряд',
+      type: 'spark',
+      // Посыл большой: зал срезает верх, а искры почти целиком из него
+      channel: { bus: 'drums', volume: -5, pan: 0.4, sends: { night: 15 } },
+      params: { density: 50, buzz: 0.6, tone: 2200 }
     },
     motif: {
       name: 'Мотив',
@@ -281,6 +308,199 @@ export default definePatch({
           transpose: false
         },
         // Редкие долгие ноты. Ступени от A4: A4 C5 B4 | A4 | B4 C5
+        // Сцены с механизмами. Кубик каждый такт выбирает номер, общий для всех
+        // трёх: привод едет, пресс бьёт, сыплются искры. Часть сцен пустая,
+        // и всё начинается мимо четвертей. Ступень — размер механизма,
+        // ^ — близко, без него — вдалеке. В «Шагах» — три знака поодиночке
+        impact: {
+          phases: {
+            steps: {
+              tokens: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . -2   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .'
+              ].join(' '),
+              octave: 1,
+              transpose: false
+            },
+            hush: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . -2   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . 0   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .'
+              ],
+              select: 'hazard',
+              octave: 1,
+              transpose: false
+            },
+            dread: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . 0^ .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . -2^',
+                '. . . 2^   . 4 . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . -2^ .   . . . .',
+                '. . . .   . . . .   . . . .   . . 0^ .'
+              ],
+              select: 'hazard',
+              octave: 1,
+              transpose: false
+            },
+            crest: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . -2^   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . 0^ . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .'
+              ],
+              select: 'hazard',
+              octave: 1,
+              transpose: false
+            }
+          }
+        },
+        servo: {
+          phases: {
+            steps: {
+              tokens: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . -3 -   - - - -   - - - -',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .'
+              ].join(' '),
+              octave: 2,
+              transpose: false
+            },
+            hush: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . 0 -   - - - -   - - - -   - - . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . -3 - -   - - - -   - - . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .'
+              ],
+              select: 'hazard',
+              octave: 2,
+              transpose: false
+            },
+            dread: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. 0 - -   - - . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . -3^ - -   - - - .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . 2^   - - - -',
+                '. . . .   . . . .   . . . .   . . . .'
+              ],
+              select: 'hazard',
+              octave: 2,
+              transpose: false
+            },
+            crest: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . 0^ - -   - - . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .'
+              ],
+              select: 'hazard',
+              octave: 2,
+              transpose: false
+            }
+          }
+        },
+        spark: {
+          phases: {
+            steps: {
+              tokens: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . 0 - -   - . . .'
+              ].join(' '),
+              octave: 4,
+              transpose: false
+            },
+            hush: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . 0 -   - . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . 0 - .'
+              ],
+              select: 'hazard',
+              octave: 4,
+              transpose: false
+            },
+            dread: {
+              variants: [
+                '. . . .   . 0^ - .   . . . .   . . . .',
+                '. . . .   . . . 0^   - - . .   . . . .',
+                '. . . .   . . . .   . . . 0^   - . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . 0^ -   - - . .   . . . .',
+                '. . 0 -   . . . .   . . . .   . 0^ - -',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . 0^ - -   . . . .   . . . .'
+              ],
+              select: 'hazard',
+              octave: 4,
+              transpose: false
+            },
+            crest: {
+              variants: [
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . 0^ - -   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . 0^   - . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   . . . .   . . 0^ -'
+              ],
+              select: 'hazard',
+              octave: 4,
+              transpose: false
+            }
+          }
+        },
         // На гребне — та же мелодия октавой выше
         lead: {
           phases: {
@@ -355,6 +575,17 @@ export default definePatch({
           { type: 'filter', id: 'lp', mode: 'lowpass', frequency: 1800 }
         ],
         knobs: ['lpFrequency']
+      },
+      // Гул после удара пресса: тихие повторы по сторонам, размытые в низком зале. Низ до 80 Гц срезан — там бочка и бас
+      thunder: {
+        volume: -4,
+        chain: [
+          { type: 'filter', id: 'hp', mode: 'highpass', frequency: 80 },
+          { type: 'pingPongDelay', time: '8n.', feedback: 0.5 },
+          { type: 'hall', decay: 1.6 },
+          { type: 'filter', id: 'lp', mode: 'lowpass', frequency: 1300 }
+        ],
+        knobs: ['feedback', 'lpFrequency']
       }
     },
     // Бас под бочкой: на её хвосте он тише и к следующей ноте возвращается
@@ -373,15 +604,15 @@ export default definePatch({
       // Один мотив в зале, ближе обычного: рядом больше никого
       night: { layers: ['motif'], levels: { motif: 3 } },
       // Далёкий малый — шаги за спиной
-      steps: { layers: ['motif', 'motifLow', 'snare'], levels: { motif: 2, motifLow: 2 } },
+      steps: { layers: ['motif', 'motifLow', 'snare', 'impact', 'servo', 'spark'], levels: { motif: 2, motifLow: 2 } },
       road: { layers: ['kick', 'bass', 'snare', 'motif', 'motifLow'], fade: 1 },
       chase: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow'], fade: 1 },
       // Лид входит впервые, верхний мотив уступает ему место
       main: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifLow', 'lead'], fade: 1 },
       // Ритм пропал: лид и аккорды висят в зале
-      hush: { layers: ['motif', 'motifHigh', 'motifLow', 'lead'], levels: { motif: 2, motifHigh: 1, motifLow: 3 }, fade: 1 },
-      dread: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'], fade: 0.5 },
-      crest: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'], levels: { lead: 1.5 }, fade: 1 },
+      hush: { layers: ['motif', 'motifHigh', 'motifLow', 'lead', 'impact', 'servo', 'spark'], levels: { motif: 2, motifHigh: 1, motifLow: 3 }, fade: 1 },
+      dread: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead', 'impact', 'servo', 'spark'], fade: 0.5 },
+      crest: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead', 'impact', 'servo', 'spark'], levels: { lead: 1.5, impact: -2, servo: -2, spark: -2 }, fade: 1 },
       away: { layers: ['kick', 'kickHat.closed', 'snare', 'bass', 'motif', 'motifLow'], fade: 2 },
       fade: { layers: ['kick', 'snare', 'motif'], levels: { kick: -3, motif: 2 }, fade: 4 }
     },
@@ -391,13 +622,13 @@ export default definePatch({
     builds: [
       { bars: [31, 32], mute: { beats: 1, layers: ['kick', 'bass'] } },
       { bars: [47, 48], mute: { beats: 2, layers: ['kick', 'kickHat', 'bass'] } },
-      { bars: [72, 80], roll: { voice: 'snare', bars: 4 }, mute: { beats: 2, layers: ['motif', 'motifHigh', 'motifLow'] } },
+      { bars: [72, 80], roll: { voice: 'snare', bars: 4 }, mute: { beats: 2, layers: ['motif', 'motifHigh', 'motifLow', 'impact', 'servo', 'spark'] } },
       { bars: [95, 96], roll: { voice: 'snare', bars: 1 }, mute: { beats: 1, layers: ['kick', 'kickHat', 'bass'] } }
     ]
   },
 
   layout: {
-    cols: 9,
+    cols: 12,
     rows: 5,
     cell: [104, 116],
     gap: 3,
@@ -408,22 +639,26 @@ export default definePatch({
       pace: [1, 1, 1, 1],
       chop: [2, 1, 1, 1],
       sweep: [3, 1, 1, 1],
-      journey: [4, 1, 1, 1]
+      journey: [4, 1, 1, 1],
+      hazard: [5, 1, 1, 1]
     },
     voices: {
       kick: [0, 2, 1, 1],
       kickHat: [1, 2, 1, 1],
       snare: [2, 2, 1, 1],
       hats: [3, 2, 1, 1],
-      bass: [4, 2, 1, 1],
-      lead: [5, 2, 1, 1],
-      motif: [6, 2, 1, 1],
-      motifLow: [7, 2, 1, 1],
-      motifHigh: [8, 2, 1, 1]
+      impact: [4, 2, 1, 1],
+      servo: [5, 2, 1, 1],
+      spark: [6, 2, 1, 1],
+      bass: [7, 2, 1, 1],
+      lead: [8, 2, 1, 1],
+      motif: [9, 2, 1, 1],
+      motifLow: [10, 2, 1, 1],
+      motifHigh: [11, 2, 1, 1]
     },
-    sequencers: ['kick', 'kickHat', 'snare', 'hats', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'],
+    sequencers: ['kick', 'kickHat', 'snare', 'hats', 'impact', 'servo', 'spark', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'],
     sequencerHeight: 150,
-    conductorMapHeight: 200,
+    conductorMapHeight: 260,
     channels: { row: 3 },
     buses: {
       drums: [0, 4, 1, 1],
@@ -432,11 +667,12 @@ export default definePatch({
       silent: [3, 4, 1, 1]
     },
     system: {
-      conductor: [0, 0, 9, 1],
+      conductor: [0, 0, 12, 1],
       gate: [4, 4, 1, 1],
       echo: [5, 4, 1, 1],
       night: [6, 4, 1, 1],
-      master: [7, 4, 2, 1]
+      thunder: [7, 4, 1, 1],
+      master: [8, 4, 4, 1]
     }
   }
 })
