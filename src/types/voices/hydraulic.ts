@@ -1,6 +1,6 @@
 import * as Tone from 'tone'
 
-import { createCollision } from './collision.ts'
+import { createBody, createCollision } from './collision.ts'
 import { createHitLog, percussive } from './envelope.ts'
 import { defineVoice, type ApplyParam, type VoiceContext, type VoiceEvent, type VoiceInstance, type VoiceState } from '../define.ts'
 
@@ -28,6 +28,8 @@ function createHydraulic({ channel }: VoiceContext): VoiceInstance {
   noise.chain(latchBand, latchGain, channel)
 
   const collide = createCollision(channel)
+  // Вторая, более крупная часть: добавляет размер, а не ещё одну бочку
+  const strikeHeft = createBody(channel)
   const hits = createHitLog()
 
   const apply: Record<string, ApplyParam> = {
@@ -38,11 +40,12 @@ function createHydraulic({ channel }: VoiceContext): VoiceInstance {
     slam: (v) => (state.slam = v),
     spread: (v) => (state.spread = v),
     ring: (v) => (state.ring = v),
-    weight: (v) => (state.weight = v)
+    weight: (v) => (state.weight = v),
+    heft: (v) => (state.heft = v)
   }
 
   function trigger(time: number, { velocity = 1, note = 45, duration = 0.8 }: VoiceEvent) {
-    const { motor: loud, sag, hiss, tone, slam, spread, ring, weight } = state as Record<string, number>
+    const { motor: loud, sag, hiss, tone, slam, spread, ring, weight, heft } = state as Record<string, number>
     const base = Tone.Frequency(note, 'midi').toFrequency()
     const length = Math.max(0.12, duration)
     const end = time + length
@@ -76,6 +79,7 @@ function createHydraulic({ channel }: VoiceContext): VoiceInstance {
     hissGain.gain.linearRampToValueAtTime(0, end + 0.04)
 
     collide(end, { velocity: velocity * slam!, base: base * 1.5, spread: spread!, bounce: 1, ring: ring!, weight: weight! })
+    if (heft! > 0) strikeHeft(end + 0.008, { peak: velocity * slam! * heft!, base: base * 0.9, ring: ring! * 1.5, bright: 0, low: 0 })
     hits.add(time)
   }
 
@@ -93,7 +97,8 @@ export default defineVoice({
     slam: { min: 0, max: 1, default: 1, describe: 'Громкость удара в упор' },
     spread: { min: 0.06, max: 1, curve: 'exp', default: 0.39, describe: 'Время от удара до последнего отскока, с' },
     ring: { min: 0.03, max: 1.5, curve: 'exp', default: 0.42, describe: 'Сколько звенит корпус после удара, с' },
-    weight: { min: 0, max: 1, default: 0.6, describe: 'Масса: громкость низкого гула' }
+    weight: { min: 0, max: 1, default: 0.6, describe: 'Масса: громкость низкого гула' },
+    heft: { min: 0, max: 1, default: 0, describe: 'Вторая, более крупная часть бьёт вместе с первой: удар массивнее' }
   },
   create: createHydraulic
 })
