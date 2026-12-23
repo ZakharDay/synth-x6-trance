@@ -297,11 +297,11 @@ export default class DebugView extends PureComponent<Props, State> {
           </div>
           <div className="note">{describeModulator(spec)}</div>
           <div className="note">{spec.label}</div>
+          <div className="note extra" ref={(el) => void (row.extra = el)} />
           <Meter horizontal ref={(meter) => void (row.meter = meter)} />
           <div className="value" ref={(el) => void (row.value = el)}>
             —
           </div>
-          <div className="note" ref={(el) => void (row.extra = el)} />
         </div>
       )
     })
@@ -318,11 +318,11 @@ export default class DebugView extends PureComponent<Props, State> {
         <div className="row target" key={path}>
           <div className="name">{path}</div>
           <div className="note">← {sources.join(', ')}</div>
+          <div className="note extra">{params.has(path) ? 'live' : 'virtual'}</div>
           <Meter horizontal ref={(meter) => void (row.meter = meter)} />
           <div className="value" ref={(el) => void (row.value = el)}>
             —
           </div>
-          <div className="note">{params.has(path) ? 'live' : 'virtual'}</div>
         </div>
       )
     })
