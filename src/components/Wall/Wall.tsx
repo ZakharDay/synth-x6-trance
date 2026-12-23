@@ -42,7 +42,7 @@ const CONDUCTOR = 'sys:conductor'
 
 type Drag = { key: string; path?: string; startY: number; moved: boolean }
 
-type Props = { engine: Engine; clean: boolean }
+type Props = { engine: Engine; clean: boolean; narrowBar: boolean }
 // Раскрытая панель: голос или 'conductor'. Открыта только одна
 type State = { open: string | null }
 
@@ -347,10 +347,9 @@ export default class Wall extends PureComponent<Props, State> {
 
     return (
       <div className="Wall" data-clean={this.props.clean || undefined} ref={this.root} onScroll={this.handleScroll}>
-        <StickyBar ref={this.sticky} engine={engine} />
-
         <div className="stage" style={{ width }}>
-          <Caption engine={engine} />
+          <StickyBar ref={this.sticky} engine={engine} narrow={this.props.narrowBar} />
+          <Caption engine={engine} help />
           <div className="patch" style={{ width, height }}>
             {rowLabels.map(({ text, x, y }) => (
               <div key={text} className="row" style={{ left: x, top: y }}>
@@ -360,7 +359,6 @@ export default class Wall extends PureComponent<Props, State> {
             {Object.values(tiles).map((tile) => this.renderTile(tile))}
             <Cables ref={this.cables} geometry={this.geometry} />
           </div>
-          <div className="hint">{t('hint')}</div>
         </div>
       </div>
     )

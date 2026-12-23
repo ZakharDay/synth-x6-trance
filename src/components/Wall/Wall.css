@@ -37,23 +37,11 @@
       color: var(--label);
       opacity: 0.55;
     }
-
-    > .hint {
-      margin-top: 20px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      text-align: center;
-      color: var(--label);
-      opacity: 0.45;
-    }
   }
 
-  /* Клавиша C: только прибор, без названия и инструкции */
-  &[data-clean] {
-    .Caption,
-    > .stage > .hint {
-      display: none;
-    }
+  /* Клавиша C: только прибор, без названия и значка инструкции */
+  &[data-clean] .Caption {
+    display: none;
   }
 
   /* Фокус: плитка и её связи, остальное отступает */

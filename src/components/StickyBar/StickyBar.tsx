@@ -5,10 +5,11 @@ import type { Moment } from '../../ui/moment.ts'
 import Caption from '../Caption/Caption.tsx'
 import SectionStrip from '../SectionStrip/SectionStrip.tsx'
 
-// Липкая панель на всю ширину окна: название, позиция и полоса секций.
+// Липкая панель: название, позиция и полоса секций. На всю ширину окна или
+// (narrow) по ширине модулей.
 // Появляется при прокрутке, когда плитка дирижёра ушла вверх
 
-type Props = { engine: Engine }
+type Props = { engine: Engine; narrow: boolean }
 
 export default class StickyBar extends PureComponent<Props> {
   root = createRef<HTMLDivElement>()
@@ -25,12 +26,14 @@ export default class StickyBar extends PureComponent<Props> {
   }
 
   render() {
-    const { engine } = this.props
+    const { engine, narrow } = this.props
 
     return (
-      <div className="StickyBar" ref={this.root}>
-        <Caption ref={this.caption} engine={engine} position />
-        <SectionStrip ref={this.strip} engine={engine} />
+      <div className="StickyBar" data-narrow={narrow || undefined} ref={this.root}>
+        <div className="bar">
+          <Caption ref={this.caption} engine={engine} position />
+          <SectionStrip ref={this.strip} engine={engine} />
+        </div>
       </div>
     )
   }

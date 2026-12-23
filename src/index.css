@@ -28,6 +28,7 @@
 @import 'components/DiceTile/DiceTile.css';
 @import 'components/EnergyTile/EnergyTile.css';
 @import 'components/EuclidTile/EuclidTile.css';
+@import 'components/Help/Help.css';
 @import 'components/LfoTile/LfoTile.css';
 @import 'components/MasterTile/MasterTile.css';
 @import 'components/PatchError/PatchError.css';

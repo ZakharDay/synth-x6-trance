@@ -1,20 +1,35 @@
+/* Место панели без высоты: держится у верхнего края окна и всегда стоит
+   вровень с модулями. −36px — верхнее поле стены */
 .StickyBar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: sticky;
+  top: -36px;
   z-index: 10;
-  padding: 14px 32px 10px;
-  border-bottom: 1px solid var(--tile);
-  background: var(--wall);
-  transform: translateY(-100%);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 0.2s,
-    opacity 0.2s;
+  height: 0;
 
-  &.is-shown {
+  .bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 14px 32px 10px;
+    border-bottom: 1px solid var(--tile);
+    background: var(--wall);
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.2s,
+      opacity 0.2s;
+  }
+
+  /* По ширине модулей */
+  &[data-narrow] .bar {
+    position: absolute;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  &.is-shown .bar {
     transform: none;
     opacity: 1;
     pointer-events: auto;
