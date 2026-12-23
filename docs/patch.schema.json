@@ -2695,6 +2695,11 @@
                     "minimum": 0,
                     "maximum": 1
                   },
+                  "thud": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
                   "tone": {
                     "type": "number",
                     "minimum": 300,

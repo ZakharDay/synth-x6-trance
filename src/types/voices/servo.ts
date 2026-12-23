@@ -33,6 +33,11 @@ function createServo({ channel }: VoiceContext): VoiceInstance {
   const stopGain = new Tone.Gain(0)
   noise.chain(stop, stopGain, channel)
 
+  // Вес механизма: низкий толчок, когда он трогается и когда упирается
+  const weight = new Tone.Oscillator({ type: 'sine', frequency: 60 }).start()
+  const weightGain = new Tone.Gain(0)
+  weight.chain(weightGain, channel)
+
   const hits = createHitLog()
 
   // Как значения параметров попадают в звук (диапазоны — в описании типа)
@@ -41,6 +46,7 @@ function createServo({ channel }: VoiceContext): VoiceInstance {
     drag: (v) => (state.drag = v),
     gear: (v) => (state.gear = v),
     stop: (v) => (state.stop = v),
+    thud: (v) => (state.thud = v),
     tone: (v, time) => formant.frequency.linearRampToValueAtTime(v, time)
   }
 
@@ -52,6 +58,13 @@ function createServo({ channel }: VoiceContext): VoiceInstance {
     param.exponentialRampToValueAtTime(to, time + duration * (0.2 + 0.5 * state.drag))
     param.setValueAtTime(to, time + duration * 0.8)
     param.exponentialRampToValueAtTime(from * 0.8, time + duration)
+  }
+
+  function thump(time: number, peak: number) {
+    weight.frequency.cancelAndHoldAtTime(time)
+    weight.frequency.setValueAtTime(190, time)
+    weight.frequency.exponentialRampToValueAtTime(62, time + 0.045)
+    percussive(weightGain.gain, time, { peak, decay: 0.15 })
   }
 
   function trigger(time: number, { velocity = 1, note = 57, duration = 0.4 }: VoiceEvent) {
@@ -73,6 +86,10 @@ function createServo({ channel }: VoiceContext): VoiceInstance {
     amp.gain.linearRampToValueAtTime(0, time + length)
 
     percussive(stopGain.gain, time + length, { peak: velocity * state.stop, decay: 0.03 })
+    if (state.thud > 0) {
+      thump(time, velocity * state.thud * 0.6)
+      thump(time + length, velocity * state.thud)
+    }
 
     hits.add(time)
   }
@@ -88,6 +105,7 @@ export default defineVoice({
     drag: { min: 0, max: 1, default: 0.3, describe: 'Тягучесть: 0 — мотор лёгкий и бодрый, 1 — идёт тяжело, как через густое масло' },
     gear: { min: 5, max: 90, curve: 'exp', default: 32, describe: 'Частота зубьев шестерни, Гц' },
     stop: { min: 0, max: 1, default: 0.5, describe: 'Громкость щелчка в упор' },
+    thud: { min: 0, max: 1, default: 0, describe: 'Вес: низкий толчок, когда мотор трогается и когда упирается' },
     tone: { min: 300, max: 6000, curve: 'exp', default: 1400, describe: 'Яркость мотора, Гц' }
   },
   create: createServo
