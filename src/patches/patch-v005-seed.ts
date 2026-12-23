@@ -65,13 +65,14 @@ export default definePatch({
       type: 'kick',
       channel: { bus: 'drums', volume: -4 },
       // Шестнадцатая при 160 BPM — 60 / 160 / 4 = 0.094 с: к ней бочка почти
-      // затихла, и вступает бас. Тело на A1 — в тонику с басом
-      params: { pitch: 55, punch: 2.9, pitchDecay: 0.028, decay: 0.125, click: 0.35, clickTone: 3500, drive: 1.3 }
+      // затихла, и вступает бас. Тело на A1 — в тонику с басом. Щелчок тихий:
+      // верх выше 6 кГц принадлежит хэтам
+      params: { pitch: 55, punch: 2.9, pitchDecay: 0.028, decay: 0.125, click: 0.12, clickTone: 3500, drive: 1.3 }
     },
     kickHat: {
       name: 'Хэт бочки',
       type: 'hats',
-      channel: { bus: 'drums', volume: -16 },
+      channel: { bus: 'drums', volume: -12 },
       // Верх для бочки: короткий и выше её щелчка (3.5 кГц), сливается с
       // ударом. Отдельный голос, чтобы не глушить открытый хэт
       params: { tone: 9500, closedDecay: 0.03, closedLevel: 0.8 }
@@ -80,8 +81,9 @@ export default definePatch({
       name: 'Бас',
       type: 'bass',
       channel: { bus: 'bass', volume: -10 },
-      // Жирный: полный саб, громкие пилы, ноты почти впритык друг к другу
-      params: { cutoff: 240, resonance: 1.3, envAmount: 900, envDecay: 0.07, gate: 0.76, sub: 0.95, saw: 0.62, detune: 8, attack: 0.004 }
+      // Жирный: полный саб, громкие пилы, ноты почти впритык друг к другу.
+      // Срез открыт до 330 Гц: обертоны держат бас и на маленьких колонках
+      params: { cutoff: 330, resonance: 1.3, envAmount: 1200, envDecay: 0.07, gate: 0.76, sub: 0.82, saw: 0.68, detune: 8, attack: 0.004 }
     },
     snare: {
       name: 'Малый',
@@ -94,7 +96,7 @@ export default definePatch({
     hats: {
       name: 'Хэт',
       type: 'hats',
-      channel: { bus: 'drums', volume: -17 },
+      channel: { bus: 'drums', volume: -14.5 },
       params: { tone: 8500, openDecay: 0.13, openLevel: 0.8 }
     },
     motif: {
@@ -103,10 +105,11 @@ export default definePatch({
       // Прямой звук идёт не через шину, а через возврат gate: его громкость
       // можно модулировать. Шина silent заглушена
       channel: { bus: 'silent', volume: -10, sends: { gate: 0, echo: -5, night: -4 } },
+      // Ноты те же, что у лида, поэтому резонанс поднят над ним, к 1 кГц и выше.
       // Звонкий и близкий: чёткое начало, короткий хвост, резонанс держит
       // звук в узкой полосе; дрожит и скользит, но не визжит
       params: {
-        cutoff: 700,
+        cutoff: 950,
         resonance: 7,
         envAmount: 1500,
         envDecay: 0.22,
@@ -287,22 +290,23 @@ export default definePatch({
       echo: {
         volume: -12,
         chain: [
-          { type: 'filter', id: 'hp', mode: 'highpass', frequency: 300 },
+          { type: 'filter', id: 'hp', mode: 'highpass', frequency: 400 },
           { type: 'pingPongDelay', time: '8n.', feedback: 0.6 },
-          { type: 'filter', id: 'lp', mode: 'lowpass', frequency: 5000 }
+          { type: 'filter', id: 'lp', mode: 'lowpass', frequency: 3500 }
         ],
         knobs: ['feedback', 'lpFrequency']
       },
       // Большой зал. Нож его не режет: куски мотива впереди, а за ними
-      // тянется сплошной хвост и заполняет паузы
+      // тянется сплошной хвост и заполняет паузы. Снизу и сверху подрезан:
+      // фон не лезет ни в бас, ни в разборчивость переднего плана
       night: {
         // Хвост слышен не меньше самих нот — от этого они кажутся далёкими
         volume: 0,
         chain: [
-          { type: 'filter', mode: 'highpass', frequency: 300 },
+          { type: 'filter', mode: 'highpass', frequency: 400 },
           // Не freeverb: на шумном ударе малого он трещит
           { type: 'hall', decay: 3.2 },
-          { type: 'filter', id: 'lp', mode: 'lowpass', frequency: 2600 }
+          { type: 'filter', id: 'lp', mode: 'lowpass', frequency: 1800 }
         ],
         knobs: ['lpFrequency']
       }
