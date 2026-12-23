@@ -155,6 +155,11 @@ function createEngine(input: PatchInput, options: { seed?: number } = {}) {
   async function start() {
     if (running) return
 
+    // iPhone глушит Web Audio в беззвучном режиме, пока страница не
+    // объявит себя проигрывателем (Safari 16.4+, в других браузерах поля нет)
+    const { audioSession } = navigator as { audioSession?: { type: string } }
+    if (audioSession) audioSession.type = 'playback'
+
     await Tone.start()
 
     if (tickId === null) {
