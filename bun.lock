@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "generative-boilerplate-bun",
+      "name": "synth-x6-trance",
       "dependencies": {
         "classnames": "^2.5.1",
         "react": "^19.3.1",
