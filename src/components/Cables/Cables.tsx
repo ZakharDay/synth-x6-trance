@@ -30,7 +30,7 @@ export default class Cables extends PureComponent<Props> {
     this.eachCable((element, { id }) => element.classList.toggle('is-related', Boolean(related?.cables.has(id))))
   }
 
-  signalOf({ kind, source }: Cable, { engine, frame, form, flashes }: Moment): number {
+  signalOf({ kind, source, gain = 0 }: Cable, { engine, frame, form, flashes }: Moment): number {
     const [scope, id] = source.split(':') as [string, string | undefined]
     const hit = (voice: string) => Math.max(IDLE, 1 - engine.sinceHit(voice) / HIT_TIME)
 
@@ -44,8 +44,9 @@ export default class Cables extends PureComponent<Props> {
         case 'bus':
           return dbToNorm(engine.mixer.levelOf(id))
         default:
-          // Уровень канала микшер хранит под именем 'ch:<голос>'
-          return dbToNorm(engine.mixer.levelOf(source))
+          // Уровень канала микшер хранит под именем 'ch:<голос>'; у посыла к
+          // нему прибавляется величина посыла
+          return dbToNorm(engine.mixer.levelOf(source) + gain)
       }
     }
 

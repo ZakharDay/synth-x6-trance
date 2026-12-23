@@ -9,6 +9,15 @@ import type { TileShell } from '../Tile/Tile.tsx'
 
 // Полоса канала голоса: ещё панорама и отправки в эффекты
 
+// Сколько первых букв хватает, чтобы имена возвратов не совпали
+function prefixLength(names: string[]): number {
+  const longest = Math.max(1, ...names.map((name) => name.length))
+  for (let length = 1; length < longest; length++) {
+    if (new Set(names.map((name) => name.slice(0, length))).size === names.length) return length
+  }
+  return longest
+}
+
 type Props = { shell: TileShell; id: string; spec: VoiceSpec; returns: string[]; onMute(id: string): void }
 
 export default class ChannelStrip extends PureComponent<Props> {
@@ -31,6 +40,7 @@ export default class ChannelStrip extends PureComponent<Props> {
   render() {
     const { shell, id, spec, returns, onMute } = this.props
     const sends = spec.channel.sends ?? {}
+    const letters = prefixLength(returns)
 
     return (
       <MixerStrip
@@ -56,7 +66,7 @@ export default class ChannelStrip extends PureComponent<Props> {
                 title={volume === undefined ? t('tiles.noSend', { name }) : t('tiles.send', { name, volume })}
                 style={{ '--v': volume === undefined ? 0 : faderPosition(volume) }}
               >
-                <span>{name[0]}</span>
+                <span>{name.slice(0, letters)}</span>
                 <i />
               </div>
             )

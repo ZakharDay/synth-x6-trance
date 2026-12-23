@@ -18,7 +18,7 @@ export type Rect = Point & { w: number; h: number }
 type Cell = [col: number, row: number, w: number, h: number]
 type Grid = { cell: [number, number]; gap: number; rowGap?: number }
 
-export type CableKind = 'cv' | 'gate' | 'audio' | 'select' | 'pitch' | 'conductor'
+export type CableKind = 'cv' | 'gate' | 'audio' | 'send' | 'select' | 'pitch' | 'conductor'
 export type Jack = { name: string; kind: CableKind; point: Point }
 
 type TileBase = { key: string; id: string; rect: Rect; inputs: Jack[]; outputs: Jack[] }
@@ -40,6 +40,8 @@ type Wire = {
   in: string
   source: string
   label: string
+  // Величина посыла, дБ: слабый посыл светится тусклее
+  gain?: number
   // Соседи в одном ряду соединены сбоку, короткой прямой
   side?: boolean
 }
@@ -58,6 +60,14 @@ export type Geometry = {
   height: number
 }
 
+// Шина тише этого уровня — глушитель: голос слышен только через возвраты,
+// и кабель в неё показывал бы звук, которого нет
+const SILENT_BUS = -60
+
+// Посылы почти не провисают: их много, и они остаются в зазоре между рядами,
+// не ложась на плитки возвратов и выхода
+const SEND_SLACK = 0.25
+
 function tileRect([col, row, w, h]: Cell, { cell: [cw, ch], gap, rowGap = gap }: Grid): Rect {
   return {
     x: col * (cw + gap),
@@ -69,11 +79,12 @@ function tileRect([col, row, w, h]: Cell, { cell: [cw, ch], gap, rowGap = gap }:
 
 // Кабель выходит из нижнего края вниз и входит в верхний край сверху,
 // с лёгким провисанием, как настоящий провод
-function cablePath(a: Point, b: Point): string {
+// slack — доля обычного провисания
+function cablePath(a: Point, b: Point, slack = 1): string {
   const dy = b.y - a.y
   const distance = Math.hypot(b.x - a.x, dy)
-  const reach = Math.max(30, Math.abs(dy) * 0.4, distance * 0.18)
-  const sag = Math.min(40, 8 + distance * 0.06)
+  const reach = Math.max(30, Math.abs(dy) * 0.4, distance * 0.18 * slack)
+  const sag = Math.min(40, 8 + distance * 0.06) * slack
 
   return (
     `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} ` +
@@ -98,6 +109,7 @@ function buildGeometry(engine: Engine, open: string[] = []): Geometry {
   const width = layout.cols * cw + (layout.cols - 1) * gap
   const modIds = new Set(patch.modulators.map((m) => m.id))
   const busIds = Object.keys(patch.mix?.buses ?? {})
+  const audible = (bus: string) => (patch.mix?.buses?.[bus]?.volume ?? 0) > SILENT_BUS
   // Возвраты эффектов (mix.returns) — их плитки в layout.system по имени
   const returnIds = Object.keys(patch.mix?.returns ?? {})
 
@@ -222,7 +234,7 @@ function buildGeometry(engine: Engine, open: string[] = []): Geometry {
     wires.push({ id: `gate-${i}`, kind: 'gate', from, to, out: 'gate', in: 'trig', source: trigger.from, label: `${trigger.from} → ${trigger.to}` })
   })
 
-  // Аудио: голос → канал → шина → выход
+  // Аудио: голос → канал → шина → выход; заглушённая шина — без кабелей
   Object.entries(patch.voices).forEach(([id, spec]) => {
     const voice = `voice:${id}`
     const channel = `ch:${id}`
@@ -231,17 +243,24 @@ function buildGeometry(engine: Engine, open: string[] = []): Geometry {
 
     if (tiles[channel]) {
       wires.push({ id: `audio-${id}`, kind: 'audio', from: voice, to: channel, out: 'audio', in: 'in', source: id, label: t('cables.toChannel', { id }) })
-      if (tiles[`bus:${bus}`]) {
+      if (tiles[`bus:${bus}`] && audible(bus)) {
         wires.push({ id: `ch-${id}`, kind: 'audio', from: channel, to: `bus:${bus}`, out: 'out', in: id, source: `ch:${id}`, label: t('cables.channelToBus', { id, bus }) })
       }
-    } else if (tiles[`bus:${bus}`]) {
+    } else if (tiles[`bus:${bus}`] && audible(bus)) {
       wires.push({ id: `audio-${id}`, kind: 'audio', from: voice, to: `bus:${bus}`, out: 'audio', in: id, source: id, label: `${id} → ${bus}` })
     }
+
+    // Посылы: канал → возвраты эффектов, все из одного джека
+    Object.entries(spec.channel?.sends ?? {}).forEach(([name, gain]) => {
+      if (!tiles[`sys:${name}`]) return
+      const from = tiles[channel] ? channel : voice
+      wires.push({ id: `send-${id}-${name}`, kind: 'send', from, to: `sys:${name}`, out: 'send', in: 'send', source: `ch:${id}`, gain, label: t('cables.send', { id, name, volume: gain }) })
+    })
   })
 
   if (tiles['sys:master']) {
     busIds.forEach((bus) => {
-      if (!tiles[`bus:${bus}`]) return
+      if (!tiles[`bus:${bus}`] || !audible(bus)) return
       wires.push({ id: `bus-${bus}`, kind: 'audio', from: `bus:${bus}`, to: 'sys:master', out: 'out', in: bus, source: `bus:${bus}`, label: `${bus} → master` })
     })
   }
@@ -373,7 +392,7 @@ function buildGeometry(engine: Engine, open: string[] = []): Geometry {
     })
 
   // Порядок джеков на краю: cv-входы слева, триггер и аудио правее
-  const kindOrder: Record<CableKind, number> = { conductor: -1, cv: 0, select: 1, pitch: 2, gate: 3, audio: 4 }
+  const kindOrder: Record<CableKind, number> = { conductor: -1, cv: 0, select: 1, pitch: 2, gate: 3, audio: 4, send: 5 }
 
   // Точку джек получит ниже, когда известны все джеки его края
   const addJack = (jacks: Jack[], name: string, kind: CableKind) => {
@@ -424,7 +443,7 @@ function buildGeometry(engine: Engine, open: string[] = []): Geometry {
     const a = tiles[wire.from]!.outputs.find((jack) => jack.name === wire.out)!.point
     const b = tiles[wire.to]!.inputs.find((jack) => jack.name === wire.in)!.point
     // Короткая перемычка — прямая, без провисания
-    const d = wire.side ? `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}` : cablePath(a, b)
+    const d = wire.side ? `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}` : cablePath(a, b, wire.kind === 'send' ? SEND_SLACK : 1)
     return { ...wire, d }
   })
 

@@ -48,6 +48,13 @@
       stroke-width: 0.9;
       stroke-opacity: calc(0.07 + var(--sig) * 0.45);
     }
+
+    /* Посыл в возврат эффекта: тоньше основного аудио, молчащий едва виден */
+    &.send {
+      stroke: var(--send);
+      stroke-width: 0.8;
+      stroke-opacity: calc(0.05 + var(--sig) * 0.75);
+    }
   }
 
   .jack {
@@ -70,6 +77,10 @@
 
     &.audio {
       stroke: var(--audio);
+    }
+
+    &.send {
+      stroke: var(--send);
     }
   }
 }

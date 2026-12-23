@@ -35,7 +35,7 @@
     i {
       flex: 1;
       height: 2px;
-      background: linear-gradient(90deg, var(--cv) calc(var(--v) * 100%), var(--tile-line) 0);
+      background: linear-gradient(90deg, var(--send) calc(var(--v) * 100%), var(--tile-line) 0);
     }
 
     &.is-off {

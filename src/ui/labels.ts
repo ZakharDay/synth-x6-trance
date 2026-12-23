@@ -112,6 +112,7 @@ export const DEFAULT_LABELS = {
   cables: {
     toChannel: '{id} → канал',
     channelToBus: 'канал {id} → {bus}',
+    send: 'посыл {id} → {name}: {volume} дБ',
     energyIn: '{source} → дирижёр (энергия цикла)',
     conductorTo: 'дирижёр → {id}: {why}',
     gateAbove: 'звучит при E > {value}',
