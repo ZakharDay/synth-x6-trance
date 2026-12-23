@@ -1,6 +1,7 @@
 // patch-v005-seed
 // Ночная дорога: ровный шаг бочки и баса, а над ним — редкий тревожный мотив.
-// Одна секция, 160 BPM, бас стоит на ля и в конце фразы шагает на фа.
+// Путь туда и обратно: из тишины через погоню и замирание к гребню и снова
+// в ночь. 160 BPM, бас стоит на ля и в конце фразы шагает на фа.
 //
 // Время — в тактах (bars). Как устроен патч: docs/patch-guide.md
 
@@ -24,10 +25,22 @@ export default definePatch({
   engine: { controlRate: '128n' },
 
   structure: {
-    // 16 тактов при 160 BPM — 24 секунды, дальше по кругу
-    cycleBars: 16,
+    // 128 тактов при 160 BPM — 3:12, дальше по кругу. Границы кратны восьми:
+    // фразы мотива и лида всегда начинаются вместе с секцией
+    cycleBars: 128,
     phraseBars: 16,
-    phases: [{ id: 'main', name: 'Основа', bars: [0, 16], groove: 'main' }]
+    phases: [
+      { id: 'night', name: 'Ночь', bars: [0, 8], groove: 'main' },
+      { id: 'steps', name: 'Шаги', bars: [8, 16], groove: 'main' },
+      { id: 'road', name: 'Дорога', bars: [16, 32], groove: 'main' },
+      { id: 'chase', name: 'Погоня', bars: [32, 48], groove: 'main' },
+      { id: 'main', name: 'Голос', bars: [48, 64], groove: 'main' },
+      { id: 'hush', name: 'Замереть', bars: [64, 80], groove: 'main' },
+      { id: 'dread', name: 'Страх', bars: [80, 96], groove: 'main' },
+      { id: 'crest', name: 'Гребень', bars: [96, 112], groove: 'main' },
+      { id: 'away', name: 'Прочь', bars: [112, 120], groove: 'main' },
+      { id: 'fade', name: 'Стихает', bars: [120, 128], groove: 'main' }
+    ]
   },
 
   modulators: [
@@ -40,7 +53,10 @@ export default definePatch({
     { id: 'pace', name: 'LFO 3 такта', label: 'скорость ножа', type: 'lfo', shape: 'triangle', period: 3 },
     // Открывает и прикрывает лид: темнее всего в 6-м такте, ярче всего в
     // 14-м (вершина на 13.5: 0.5 − 13.5 / 16 = −0.344)
-    { id: 'sweep', name: 'LFO 16 тактов', label: 'лид · срез', type: 'lfo', shape: 'sine', period: 16, phase: -0.344 }
+    { id: 'sweep', name: 'LFO 16 тактов', label: 'лид · срез', type: 'lfo', shape: 'sine', period: 16, phase: -0.344 },
+    // Один ход на весь трек: темнее всего в «Дороге», ярче всего в «Страхе»
+    // и начале «Гребня» (вершина на такте 88: 0.5 − 88 / 128 = −0.1875)
+    { id: 'journey', name: 'LFO 128 тактов', label: 'весь путь', type: 'lfo', shape: 'sine', period: 128, phase: -0.1875 }
   ],
 
   routes: [
@@ -56,7 +72,12 @@ export default definePatch({
     { from: 'chop', to: 'gate.level', amount: 0.5 },
     { from: 'chop', to: 'echo.level', amount: 0.5 },
 
-    { from: 'sweep', to: 'lead.cutoff', amount: 0.15 }
+    { from: 'sweep', to: 'lead.cutoff', amount: 0.15 },
+
+    // Трек целиком открывается к гребню и закрывается обратно
+    { from: 'journey', to: 'bass.cutoff', amount: 0.1 },
+    { from: 'journey', to: 'motif.cutoff', amount: 0.08 },
+    { from: 'journey', to: 'motifLow.cutoff', amount: 0.1 }
   ],
 
   voices: {
@@ -195,7 +216,13 @@ export default definePatch({
         snare: '.... X... .... X...',
         'hats.open': '..x. ..x. ..x. ..x.',
         // Бас молчит на ударе бочки и заполняет три шестнадцатые после неё
-        bass: '.xxx .xxx .xxx .xxx',
+        // На гребне шагает на фа вдвое чаще: ещё и в тактах 3–4 (−4 полутона)
+        bass: {
+          phases: {
+            crest: { steps: '.xxx '.repeat(32), pitches: '0 '.repeat(32) + '-4 '.repeat(32) + '0 '.repeat(64) }
+          },
+          default: '.xxx .xxx .xxx .xxx'
+        },
         // Ступени от A4: -1 G4, 0 A4, 1 B4, 2 C5, 3 D5. Строка — такт.
         // Фраза в четыре такта записана дважды: вторую половину можно
         // менять отдельно
@@ -254,19 +281,38 @@ export default definePatch({
           transpose: false
         },
         // Редкие долгие ноты. Ступени от A4: A4 C5 B4 | A4 | B4 C5
+        // На гребне — та же мелодия октавой выше
         lead: {
-          tokens: [
-            '0 - - -   - - - -   - - - -   - . . .',
-            '. . . .   2 - - -   - . . .   1 - - -',
-            '- - - -   - - . .   . . . .   . . . .',
-            '0 - - -   - - - -   - - - -   - - - -',
-            '- . . .   . . . .   . . . .   . . . .',
-            '. . . .   . . . .   1 - - -   - - - -',
-            '- . . .   . . . .   2 - - -   - - - -',
-            '- - - -   - - - -   - . . .   . . . .'
-          ].join(' '),
-          octave: 4,
-          transpose: false
+          phases: {
+            crest: {
+              tokens: [
+                '0 - - -   - - - -   - - - -   - . . .',
+                '. . . .   2 - - -   - . . .   1 - - -',
+                '- - - -   - - . .   . . . .   . . . .',
+                '0 - - -   - - - -   - - - -   - - - -',
+                '- . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   1 - - -   - - - -',
+                '- . . .   . . . .   2 - - -   - - - -',
+                '- - - -   - - - -   - . . .   . . . .'
+              ].join(' '),
+              octave: 5,
+              transpose: false
+            }
+          },
+          default: {
+            tokens: [
+                '0 - - -   - - - -   - - - -   - . . .',
+                '. . . .   2 - - -   - . . .   1 - - -',
+                '- - - -   - - . .   . . . .   . . . .',
+                '0 - - -   - - - -   - - - -   - - - -',
+                '- . . .   . . . .   . . . .   . . . .',
+                '. . . .   . . . .   1 - - -   - - - -',
+                '- . . .   . . . .   2 - - -   - - - -',
+                '- - - -   - - - -   - . . .   . . . .'
+              ].join(' '),
+            octave: 4,
+            transpose: false
+          }
         }
       }
     }
@@ -324,8 +370,30 @@ export default definePatch({
 
   conductor: {
     phases: {
-      main: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'] }
-    }
+      // Один мотив в зале, ближе обычного: рядом больше никого
+      night: { layers: ['motif'], levels: { motif: 3 } },
+      // Далёкий малый — шаги за спиной
+      steps: { layers: ['motif', 'motifLow', 'snare'], levels: { motif: 2, motifLow: 2 } },
+      road: { layers: ['kick', 'bass', 'snare', 'motif', 'motifLow'], fade: 1 },
+      chase: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow'], fade: 1 },
+      // Лид входит впервые, верхний мотив уступает ему место
+      main: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifLow', 'lead'], fade: 1 },
+      // Ритм пропал: лид и аккорды висят в зале
+      hush: { layers: ['motif', 'motifHigh', 'motifLow', 'lead'], levels: { motif: 2, motifHigh: 1, motifLow: 3 }, fade: 1 },
+      dread: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'], fade: 0.5 },
+      crest: { layers: ['kick', 'kickHat.closed', 'snare', 'hats.open', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'], levels: { lead: 1.5 }, fade: 1 },
+      away: { layers: ['kick', 'kickHat.closed', 'snare', 'bass', 'motif', 'motifLow'], fade: 2 },
+      fade: { layers: ['kick', 'snare', 'motif'], levels: { kick: -3, motif: 2 }, fade: 4 }
+    },
+
+    // Перед каждой новой ступенью ритм спотыкается; главный подъём — из
+    // «Замереть»: дробь четыре такта и две доли тишины
+    builds: [
+      { bars: [31, 32], mute: { beats: 1, layers: ['kick', 'bass'] } },
+      { bars: [47, 48], mute: { beats: 2, layers: ['kick', 'kickHat', 'bass'] } },
+      { bars: [72, 80], roll: { voice: 'snare', bars: 4 }, mute: { beats: 2, layers: ['motif', 'motifHigh', 'motifLow'] } },
+      { bars: [95, 96], roll: { voice: 'snare', bars: 1 }, mute: { beats: 1, layers: ['kick', 'kickHat', 'bass'] } }
+    ]
   },
 
   layout: {
@@ -339,7 +407,8 @@ export default definePatch({
       unease: [0, 1, 1, 1],
       pace: [1, 1, 1, 1],
       chop: [2, 1, 1, 1],
-      sweep: [3, 1, 1, 1]
+      sweep: [3, 1, 1, 1],
+      journey: [4, 1, 1, 1]
     },
     voices: {
       kick: [0, 2, 1, 1],
