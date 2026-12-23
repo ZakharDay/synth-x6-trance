@@ -31,10 +31,12 @@
     }
   }
 
+  /* Рамка бегунка стоит слева от полосы и въезжает на неё: справа она
+     выходила бы за край и добавляла странице прокрутку */
   .cursor {
     position: absolute;
     top: -3px;
-    left: 0;
+    right: 100%;
     width: 100%;
     height: 8px;
     transform: translateX(calc(var(--cycle) * 100%));
@@ -43,7 +45,7 @@
     &::before {
       content: '';
       position: absolute;
-      left: -1px;
+      right: -1px;
       width: 2px;
       height: 8px;
       background: var(--text-bright);

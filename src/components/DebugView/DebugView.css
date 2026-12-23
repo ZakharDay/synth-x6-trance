@@ -113,10 +113,12 @@
       color: var(--tile-line);
     }
 
+    /* Рамка бегунка стоит слева от полосы и въезжает на неё: справа она
+       выходила бы за край и добавляла странице прокрутку */
     .cursor {
       position: absolute;
       top: 0;
-      left: 0;
+      right: 100%;
       width: 100%;
       height: 9px;
       transform: translateX(calc(var(--cycle) * 100%));
@@ -126,7 +128,7 @@
         content: '';
         position: absolute;
         top: 0;
-        left: -1px;
+        right: -1px;
         width: 2px;
         height: 9px;
         background: var(--text-bright);
@@ -226,7 +228,9 @@
     border-bottom: 1px solid var(--tile);
 
     .name {
+      overflow: hidden;
       white-space: nowrap;
+      text-overflow: ellipsis;
       color: var(--text-bright);
     }
 
@@ -274,7 +278,7 @@
     --gate-on: 0;
     --meter: var(--cv);
 
-    grid-template-columns: 18px 6px 190px 170px 1fr 140px 40px 120px;
+    grid-template-columns: 18px 6px minmax(0, 190px) minmax(0, 170px) minmax(0, 1fr) minmax(40px, 140px) 40px minmax(0, 120px);
 
     .phasor {
       position: relative;
@@ -312,6 +316,6 @@
   }
 
   .row.target {
-    grid-template-columns: 190px 1fr 140px 60px 60px;
+    grid-template-columns: minmax(0, 190px) minmax(0, 1fr) minmax(40px, 140px) 60px 60px;
   }
 }
