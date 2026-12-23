@@ -83,7 +83,7 @@ function toFormat2(patch: Data): Data {
 const STEPS: Record<number, (patch: Data) => Data> = { 1: toFormat2 }
 
 // from — исходный формат, если патч пришлось перевести. Незнакомый формат
-// (например, новее устройства) остаётся как есть: о нём скажет схема
+// (например, новее системы) остаётся как есть: о нём скажет схема
 export function migratePatch(input: unknown): { patch: unknown; from: number | null } {
   if (!input || typeof input !== 'object') return { patch: input, from: null }
 

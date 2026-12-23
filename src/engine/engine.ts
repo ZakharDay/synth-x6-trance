@@ -18,7 +18,7 @@ import type { VoiceEvent } from '../types/define.ts'
 import type { Voice } from '../types/voices/index.ts'
 import type { PatchInput } from '../schema/patch.ts'
 
-// Движок: собирает прибор из патча и ведёт его по времени.
+// Движок: собирает систему из патча и ведёт её по времени.
 //
 // На каждом тике управляющей частоты (по умолчанию 64-я нота, ~39 раз в секунду
 // при 145 BPM), опережая звук на lookAhead планировщика, он берёт кадр

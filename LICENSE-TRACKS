@@ -1,4 +1,4 @@
-Tracks of synth-x6-trance
+Tracks of web-synth-system
 
 The MIT license in the LICENSE file does not cover the tracks. The tracks are
 licensed under Creative Commons Attribution-NonCommercial 4.0 International
@@ -7,7 +7,7 @@ licensed under Creative Commons Attribution-NonCommercial 4.0 International
 The tracks are:
 
 - the patch files src/patches/patch-v*.ts published in
-  https://github.com/ZakharDay/synth-x6-trance;
+  https://github.com/ZakharDay/web-synth-system;
 - the music these patches produce, including recordings of it.
 
 Island (v001), Dune (v002), Orbit (v003), Aurora (v004) and Seed (v005):
@@ -19,7 +19,7 @@ author chooses the license. A patch based on one of these tracks is adapted
 material, and the terms below apply to it.
 
 Suggested credit:
-"Seed" by Zakhar Day, https://github.com/ZakharDay/synth-x6-trance, CC BY-NC 4.0
+"Seed" by Zakhar Day, https://github.com/ZakharDay/web-synth-system, CC BY-NC 4.0
 
 For commercial use, ask the author of the track for permission.
 

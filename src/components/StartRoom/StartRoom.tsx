@@ -14,7 +14,7 @@ export default class StartRoom extends PureComponent<Props> {
 
     return (
       <div className="StartRoom">
-        <div className="title">synth-x6-trance</div>
+        <div className="title">web-synth-system</div>
         <Button text="Start" handleClick={onStart} />
         <nav className="patches">
           {patches.map(({ id, title }) =>

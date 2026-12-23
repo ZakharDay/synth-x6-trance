@@ -4,7 +4,7 @@ import type { Engine } from '../../engine/engine.ts'
 import Help from '../Help/Help.tsx'
 import { positionText, setText, type Moment } from '../../ui/moment.ts'
 
-// Подпись патча: прибор, версия, название; справа — где мы в форме или
+// Подпись патча: имя системы, версия, название; справа — где мы в форме или
 // значок с инструкцией
 
 type Props = { engine: Engine; position?: boolean; help?: boolean }
@@ -23,7 +23,7 @@ export default class Caption extends PureComponent<Props> {
     return (
       <div className="Caption">
         <span>
-          synth-x6-trance{' '}
+          web-synth-system{' '}
           <i>
             {id} · {title}
           </i>

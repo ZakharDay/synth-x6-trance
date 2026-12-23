@@ -15,7 +15,7 @@ const WARMUP = 2
 // Секция считается кусками: в одном рендере узлы всех ударов живут до конца,
 // и длинный кусок считался бы непропорционально дольше
 const CHUNK = 8
-// Первые каналы — выход прибора, дальше по каналу (моно) на голос
+// Первые каналы — выход системы, дальше по каналу (моно) на голос
 const MASTER = 2
 
 export type MeasureOptions = { seed?: number; section?: string }
@@ -42,7 +42,7 @@ async function measureChunk(input: PatchInput, seed: number | undefined, bars: [
     const { destination } = context.rawContext
     destination.channelInterpretation = 'discrete'
 
-    // Выход прибора идёт не в динамики, а в первые два канала записи
+    // Выход системы идёт не в динамики, а в первые два канала записи
     const output = Tone.getDestination()
     output.disconnect()
     Tone.connect(output, split)

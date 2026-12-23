@@ -177,7 +177,7 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
   Object.entries(returnSpecs).forEach(([name, spec]) => {
     const path = `mix.returns.${name}`
     if (voices.has(name) || modulators.has(name) || name === 'master' || name === 'conductor') {
-      error(path, `имя возврата «${name}» уже занято голосом, модулятором или частью прибора`)
+      error(path, `имя возврата «${name}» уже занято голосом, модулятором или частью системы`)
     }
     const seenParams = new Map<string, number>()
     spec.chain.forEach((entry, i) => {

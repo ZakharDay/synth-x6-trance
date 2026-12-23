@@ -8,7 +8,7 @@ import { Structure, Conductor, Participation } from './form.ts'
 import { Layout } from './layout.ts'
 
 // Схема патча целиком. Патч — партитура: только данные, без функций.
-// Музыка и интерфейс устройства собираются из него (docs/plan.md).
+// Музыка и интерфейс системы собираются из него (docs/plan.md).
 
 // Текущая версия формата патча. Меняется, когда меняется сама схема;
 // старые патчи переводятся в новый формат при открытии (migrate.ts)
@@ -33,7 +33,7 @@ export const Meta = z.strictObject({
 
 export const Patch = z.strictObject({
   format: z.literal(PATCH_FORMAT, {
-    error: (issue) => `формат патча ${JSON.stringify(issue.input)}: устройство понимает форматы от 1 до ${PATCH_FORMAT}`
+    error: (issue) => `формат патча ${JSON.stringify(issue.input)}: система понимает форматы от 1 до ${PATCH_FORMAT}`
   }),
   meta: Meta,
   engine: Engine.optional(),

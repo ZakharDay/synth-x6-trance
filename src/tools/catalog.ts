@@ -8,13 +8,13 @@ import { voiceTypes } from '../types/voices/index.ts'
 import type { ParamSpec } from '../types/define.ts'
 import { num } from './words.ts'
 
-// Справочник деталей прибора: из тех же описаний типов, по которым
+// Справочник деталей системы: из тех же описаний типов, по которым
 // работают проверка и звук, поэтому он не расходится с кодом.
 
 type JsonSchema = { type?: string; enum?: unknown[]; const?: unknown; anyOf?: JsonSchema[]; items?: JsonSchema; prefixItems?: JsonSchema[]; minimum?: number; maximum?: number; exclusiveMinimum?: number }
 
 export function patchJsonSchema(): object {
-  return { title: `synth-x6-trance: патч, формат ${PATCH_FORMAT}`, ...z.toJSONSchema(Patch, { io: 'input' }) }
+  return { title: `web-synth-system: патч, формат ${PATCH_FORMAT}`, ...z.toJSONSchema(Patch, { io: 'input' }) }
 }
 
 export function catalog(): string {

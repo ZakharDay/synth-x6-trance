@@ -336,7 +336,7 @@ export default class DebugView extends PureComponent<Props, State> {
       <div className="DebugView">
         <header>
           <div className="title">
-            synth-x6-trance
+            web-synth-system
             <span>
               {meta.id} · {meta.title} · {meta.bpm} bpm · seed {this.engine.seed}
             </span>

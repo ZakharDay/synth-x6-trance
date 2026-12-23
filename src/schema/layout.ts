@@ -24,6 +24,6 @@ export const Layout = z.strictObject({
   // Ряд узких полос каналов голосов
   channels: z.strictObject({ row: z.number().int().min(0) }).optional(),
   buses: z.record(Id, Cell).optional(),
-  // Части прибора: conductor, master, возвраты эффектов (delay, reverb)
+  // Части системы: conductor, master, возвраты эффектов (delay, reverb)
   system: z.record(Id, Cell).optional()
 })

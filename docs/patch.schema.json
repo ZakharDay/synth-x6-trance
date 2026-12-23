@@ -1,5 +1,5 @@
 {
-  "title": "synth-x6-trance: патч, формат 2",
+  "title": "web-synth-system: патч, формат 2",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

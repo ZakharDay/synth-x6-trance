@@ -1,5 +1,5 @@
 {
-  "name": "synth-x6-trance",
+  "name": "web-synth-system",
   "license": "(MIT AND CC-BY-NC-4.0 AND OFL-1.1)",
   "scripts": {
     "dev": "bun bun.config.dev.js",
