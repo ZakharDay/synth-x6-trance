@@ -193,7 +193,7 @@ src/
                              форматов, типы записей патча для движка
   types/                   — библиотека типов, каждый описывает себя сам
     define.ts              — формат описаний голоса, модулятора и эффекта
-    voices/                — kick, bass, hats, tick, clap, snare, press, servo, spark, acid, lead,
+    voices/                — kick, bass, hats, tick, clap, snare, press, servo, spark, hydraulic, acid, lead,
                              arp, pad, riser, zap, ocean, cicadas, birds, wood
     modulators/            — lfo, smoothRandom, sampleHold, turing, euclid,
                              dice, audioLfo

@@ -17,6 +17,7 @@ import snare from './snare.ts'
 import press from './press.ts'
 import servo from './servo.ts'
 import spark from './spark.ts'
+import hydraulic from './hydraulic.ts'
 import type { ApplyParam, VoiceContext, VoiceDescriptor, VoiceInstance } from '../define.ts'
 import type { VoiceSpec } from '../../schema/sound.ts'
 
@@ -49,7 +50,7 @@ export type Voice = VoiceInstance & {
   continuous: boolean
 }
 
-const descriptors = [kick, bass, hats, tick, clap, ocean, cicadas, birds, wood, acid, arp, lead, pad, riser, zap, snare, press, servo, spark]
+const descriptors = [kick, bass, hats, tick, clap, ocean, cicadas, birds, wood, acid, arp, lead, pad, riser, zap, snare, press, servo, spark, hydraulic]
 
 // Точные описания голосов — из них схема строит подсказки для редактора
 export type VoiceTypes = (typeof descriptors)[number]

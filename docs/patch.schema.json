@@ -2865,6 +2865,143 @@
               "channel"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "const": "hydraulic"
+              },
+              "channel": {
+                "type": "object",
+                "properties": {
+                  "bus": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 24
+                  },
+                  "pan": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "sends": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                    },
+                    "additionalProperties": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 24
+                    }
+                  }
+                },
+                "required": [
+                  "bus"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "motor": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "sag": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "hiss": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "tone": {
+                    "type": "number",
+                    "minimum": 800,
+                    "maximum": 10000
+                  },
+                  "slam": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "spread": {
+                    "type": "number",
+                    "minimum": 0.06,
+                    "maximum": 1
+                  },
+                  "ring": {
+                    "type": "number",
+                    "minimum": 0.03,
+                    "maximum": 1.5
+                  },
+                  "weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": {}
+              },
+              "manual": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  }
+                ]
+              },
+              "ui": {
+                "type": "object",
+                "properties": {
+                  "knobs": {
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "rows": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -24,
+                      "maximum": 36
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "channel"
+            ],
+            "additionalProperties": false
           }
         ]
       }
