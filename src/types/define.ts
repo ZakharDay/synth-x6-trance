@@ -114,6 +114,8 @@ export type ModulatorOutput = {
   bits?: number[]
   pulses?: number
   hz?: number
+  // Во сколько раз LFO сейчас быстрее своего периода
+  speed?: number
 }
 
 // Расчёт модулятора — его создаёт create()

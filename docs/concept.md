@@ -197,7 +197,7 @@ src/
                              arp, pad, riser, zap, ocean, cicadas, birds, wood
     modulators/            — lfo, smoothRandom, sampleHold, turing, euclid,
                              dice, audioLfo
-    effects/               — filter, pingPongDelay, freeverb, compressor, limiter
+    effects/               — filter, pingPongDelay, freeverb, hall, compressor, limiter
   engine/                  — прибор
     engine.ts              — сборка из патча, тик, связь расчёта со звуком
     modulation.ts          — расчёт модуляторов, связей и триггеров (без звука)

@@ -35,7 +35,7 @@ export type Frame = {
   // Событие началось в этом тике
   triggers: Record<string, boolean>
   // Подробности модулятора: биты, число ударов, Гц
-  extras: Record<string, { bits?: number[]; pulses?: number; hz?: number }>
+  extras: Record<string, { bits?: number[]; pulses?: number; hz?: number; speed?: number }>
   modParams: Record<string, Values>
   targets: Record<string, TargetValue>
   participation: Values

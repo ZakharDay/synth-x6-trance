@@ -35,7 +35,7 @@ export default class LfoTile extends PureComponent<ModulatorTileProps> {
 
     const { spec, notes } = this.props
     const value = frame.values[spec.id]!
-    const hz = frame.extras[spec.id]?.hz
+    const { hz, speed } = frame.extras[spec.id] ?? {}
 
     tile.set('--v', value)
     tile.set('--flash', flashes[spec.id] ?? 0)
@@ -46,6 +46,8 @@ export default class LfoTile extends PureComponent<ModulatorTileProps> {
     // Модулятор отдаёт частоту (аудио-LFO) или ноты другому голосу
     if (hz !== undefined) setText(this.extra.current, `${hz.toFixed(1)} Hz`)
     else if (notes) setText(this.extra.current, noteSourceText(value, notes))
+    // LFO идёт быстрее или медленнее своего периода: ×2, ÷2
+    else if (speed !== undefined) setText(this.extra.current, speed === 1 ? '' : speed > 1 ? `×${speed}` : `÷${1 / speed}`)
   }
 
   render() {

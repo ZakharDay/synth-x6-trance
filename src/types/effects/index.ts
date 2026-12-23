@@ -1,6 +1,7 @@
 import filter from './filter.ts'
 import pingPongDelay from './pingPongDelay.ts'
 import freeverb from './freeverb.ts'
+import hall from './hall.ts'
 import compressor from './compressor.ts'
 import limiter from './limiter.ts'
 import type { EffectDescriptor, EffectInstance, EffectValues, ParamSpec } from '../define.ts'
@@ -13,7 +14,7 @@ import type { EffectSpec } from '../../schema/effects.ts'
 // В патче эффект — звено цепочки: { type, id?, …настройки и параметры }.
 // Цепочки есть у возвратов (mix.returns.*.chain), шин и мастера.
 
-const descriptors = [filter, pingPongDelay, freeverb, compressor, limiter]
+const descriptors = [filter, pingPongDelay, freeverb, hall, compressor, limiter]
 
 // Точные описания эффектов — из них схема строит подсказки для редактора
 export type EffectTypes = (typeof descriptors)[number]
