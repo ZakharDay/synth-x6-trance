@@ -74,6 +74,8 @@ export type VoiceDescriptor = {
     // Звучит постоянно, без ударов (океан, цикады): дирижёр уводит его
     // в тишину громкостью канала, если его нет в секции
     continuous?: boolean
+    // Высоту ноты не слышит (бочка, хэты): карта рисует только силу удара
+    unpitched?: boolean
   }
   create(context: VoiceContext): VoiceInstance
 }

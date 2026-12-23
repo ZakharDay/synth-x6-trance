@@ -50,6 +50,7 @@ function createTick({ channel }: VoiceContext): VoiceInstance {
 export default defineVoice({
   type: 'tick',
   describe: 'Щелчок в 1–3 кГц на последней шестнадцатой перед долей (как в референсе): узкая полоса шума и короткий синус-блип для «деревянного» тела.',
+  capabilities: { unpitched: true },
   params: {
     tone: { min: 800, max: 5000, curve: 'exp', default: 2200, describe: 'Тон щелчка, Гц' },
     decay: { min: 0.004, max: 0.08, curve: 'exp', default: 0.018, describe: 'Длина щелчка, с' },

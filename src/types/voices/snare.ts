@@ -41,6 +41,7 @@ function createSnare({ channel }: VoiceContext): VoiceInstance {
 export default defineVoice({
   type: 'snare',
   describe: 'Малый барабан для дробей в нарастаниях и сбивках: короткий тон (тело) + шум через полосовой фильтр (пружины).',
+  capabilities: { unpitched: true },
   params: {
     tone: { min: 120, max: 400, curve: 'exp', default: 190, describe: 'Высота тела, Гц' },
     snappy: { min: 0, max: 1, default: 0.7, describe: 'Доля шума (пружин)' },

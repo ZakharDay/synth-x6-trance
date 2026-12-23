@@ -77,6 +77,6 @@ export default defineVoice({
     closedLevel: { min: 0, max: 1, default: 0.45, describe: 'Баланс дорожек' },
     openLevel: { min: 0, max: 1, default: 0.8, describe: 'Громкость открытого хэта' }
   },
-  capabilities: { lanes: ['closed', 'open'] },
+  capabilities: { unpitched: true, lanes: ['closed', 'open'] },
   create: createHats
 })

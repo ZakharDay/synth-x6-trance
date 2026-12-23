@@ -19,6 +19,7 @@ export const Layout = z.strictObject({
   // Голоса с раскрывающимся секвенсором (или панелью правила дирижёра)
   sequencers: z.array(Id).optional(),
   sequencerHeight: z.number().positive().optional(),
+  // Наименьшая высота карты дирижёра: сама карта растёт по числу строк
   conductorMapHeight: z.number().positive().optional(),
   // Ряд узких полос каналов голосов
   channels: z.strictObject({ row: z.number().int().min(0) }).optional(),

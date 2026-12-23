@@ -1,6 +1,7 @@
 import { PureComponent } from 'react'
 
 import type { Engine } from '../../engine/engine.ts'
+import { scoreOf } from '../../ui/score.ts'
 import DebugView from '../DebugView/DebugView.tsx'
 import StartRoom from '../StartRoom/StartRoom.tsx'
 import Wall from '../Wall/Wall.tsx'
@@ -18,6 +19,8 @@ export default class App extends PureComponent<Props, State> {
 
   componentDidMount() {
     document.addEventListener('keydown', this.handleKeydown)
+    // Партитуру карты дирижёра считаем, пока музыка не играет
+    setTimeout(() => scoreOf(this.props.engine))
   }
 
   componentWillUnmount() {

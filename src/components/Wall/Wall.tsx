@@ -76,7 +76,10 @@ export default class Wall extends PureComponent<Props, State> {
 
   // Раскрыли или закрыли панель: стена стала другой высоты
   componentDidUpdate(_: Props, previous: State) {
-    if (previous.open !== this.state.open) this.resize()
+    if (previous.open === this.state.open) return
+    this.resize()
+    // Панель закрыли из-под указателя: он с неё уже не «уйдёт» сам
+    if (!this.state.open) this.setFocus(null)
   }
 
   componentWillUnmount() {

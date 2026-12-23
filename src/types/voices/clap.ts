@@ -53,6 +53,7 @@ function createClap({ channel }: VoiceContext): VoiceInstance {
 export default defineVoice({
   type: 'clap',
   describe: 'Клэп: шум через полосовой фильтр, огибающая из нескольких коротких всплесков (как несколько ладоней) и хвост.',
+  capabilities: { unpitched: true },
   params: {
     tone: { min: 600, max: 4000, curve: 'exp', default: 1300, describe: 'Тон хлопка, Гц' },
     decay: { min: 0.04, max: 0.5, curve: 'exp', default: 0.14, describe: 'Длина хвоста, с' },

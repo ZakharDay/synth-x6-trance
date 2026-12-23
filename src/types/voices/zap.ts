@@ -54,6 +54,7 @@ function createZap({ channel }: VoiceContext): VoiceInstance {
 export default defineVoice({
   type: 'zap',
   describe: 'Зип: «лазер» psytrance — синус с FM, высота стремительно падает сверху вниз. Осциллятор создаётся на каждый зип, чтобы атака была одинаковой.',
+  capabilities: { unpitched: true },
   params: {
     from: { min: 800, max: 9000, curve: 'exp', default: 4200, describe: 'Высота начала, Гц' },
     to: { min: 30, max: 400, curve: 'exp', default: 70, describe: 'Высота конца, Гц' },

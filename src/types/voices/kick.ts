@@ -71,6 +71,7 @@ function createKick({ channel }: VoiceContext): VoiceInstance {
 export default defineVoice({
   type: 'kick',
   describe: 'Бочка psytrance: синус со спадом высоты + щелчок из шума + сатурация. Короткая: должна затухнуть до второй шестнадцатой, где вступает бас. Осциллятор создаётся на каждый удар, чтобы фаза всегда начиналась с нуля и атака звучала одинаково.',
+  capabilities: { unpitched: true },
   params: {
     pitch: { min: 40, max: 100, curve: 'exp', default: 65.4, describe: 'Конечная высота тела, Гц (по умолчанию C2 — тоника)' },
     punch: { min: 1, max: 5, default: 2.6, describe: 'Во сколько раз выше начинается удар' },

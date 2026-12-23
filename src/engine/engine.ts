@@ -11,6 +11,7 @@ import { createVoice } from '../types/voices/index.ts'
 import { createSequencer, sequencerPatch } from './sequencer.ts'
 import { createConductor } from './conductor.ts'
 import { createParticipation } from './participation.ts'
+import { createTape } from './tape.ts'
 import { validatePatch, formatIssue } from '../schema/validate.ts'
 import type { NoteRange } from './music.ts'
 import type { VoiceEvent } from '../types/define.ts'
@@ -115,6 +116,16 @@ function createEngine(input: PatchInput, options: { seed?: number } = {}) {
   // Модуляция: модуляторы, связи и триггеры (расчёт без звука)
   const modulation = createModulation({ patch, seed, params, participation })
 
+  // Лента: что на самом деле сыграно за круг — для карты дирижёра
+  const tape = createTape({ cycleBars: structure.cycleBars, paths: modulation.targetPaths, barsAt: clock.barsAt })
+  Object.entries(voices).forEach(([id, voice]) => {
+    const trigger = voice.trigger
+    voice.trigger = (time, event) => {
+      trigger(time, event)
+      tape.writeNote(id, time, event)
+    }
+  })
+
   let tickId: number | null = null
   let running = false
   let modulationOn = true
@@ -138,6 +149,7 @@ function createEngine(input: PatchInput, options: { seed?: number } = {}) {
 
     // История для интерфейса
     history.push(frame)
+    tape.writeFrame(frame)
   }
 
   async function start() {
@@ -164,6 +176,7 @@ function createEngine(input: PatchInput, options: { seed?: number } = {}) {
     mixer.setOutput(false)
     clock.stop()
     history.clear()
+    tape.reset()
     sequencer.reset()
     conductor.reset()
     participation.reset()
@@ -250,6 +263,7 @@ function createEngine(input: PatchInput, options: { seed?: number } = {}) {
     setModulation: (on: boolean) => (modulationOn = on),
     isModulationOn: () => modulationOn,
     frameAt: history.at,
+    tape,
     currentFrame,
     currentStep,
     sinceHit,

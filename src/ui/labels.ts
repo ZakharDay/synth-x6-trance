@@ -50,6 +50,25 @@ export const DEFAULT_LABELS = {
   lanes: { closed: 'закрытые', open: 'открытые' },
   lanesShort: { closed: 'закр.', open: 'откр.' },
 
+  // Параметры, которые ведут модуляторы; остальные показаны своим именем
+  params: {
+    cutoff: 'срез',
+    lpFrequency: 'срез',
+    resonance: 'резонанс',
+    vibrato: 'вибрато',
+    level: 'громкость',
+    pan: 'панорама',
+    detune: 'расстройка',
+    width: 'ширина',
+    drive: 'перегруз',
+    decay: 'затухание',
+    envDecay: 'затухание',
+    feedback: 'повторы',
+    roomSize: 'размер',
+    rate: 'частота',
+    tone: 'тон'
+  },
+
   arpModes: { up: 'вверх', down: 'вниз', updown: 'вверх-вниз', converge: 'к центру', auto: 'авто · {select}' },
 
   sequencer: {
@@ -75,20 +94,22 @@ export const DEFAULT_LABELS = {
 
   map: {
     title: 'Карта дирижёра',
-    meta: 'аранжировка цикла {bars} bar · только просмотр',
-    on: 'звучит',
-    gated: 'закрыт порогом',
-    muted: 'глушит',
+    meta: 'портрет цикла {bars} bar · только просмотр',
+    played: 'сыграно',
+    ahead: 'впереди',
     event: 'играет дирижёр',
-    sections: 'секции',
+    muted: 'глушит',
+    curve: 'автоматизация',
+    on: 'звучит',
+    silent: 'молчит',
+    gated: 'закрыт порогом',
     energy: 'энергия',
-    thresholds: 'пороги: {list}',
+    place: '{section} · такт {bar}',
+    planned: 'по плану {value}',
+    unplanned: 'рождается на ходу',
     playsAbove: 'звучит при E > {value}',
-    runOn: 'такты {from}–{to}: звучит',
-    runGated: 'такты {from}–{to}: закрыт порогом (E > {value})',
     level: ' · {level} дБ',
-    eventSpan: 'такты {from}–{to}: {title}',
-    muteSpan: 'такты {from}–{to}: дирижёр глушит'
+    levelShort: '{level} дБ'
   },
 
   rule: {

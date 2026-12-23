@@ -46,6 +46,7 @@ function createRiser({ channel, clock }: VoiceContext): VoiceInstance {
 export default defineVoice({
   type: 'riser',
   describe: 'Нарастание: белый шум через полосовой фильтр, который за `bars` тактов поднимается снизу вверх, громкость растёт, в конце — резкий срез. Запускается conductor-ом перед дропом (этап 5) или вручную из отладки.',
+  capabilities: { unpitched: true },
   params: {
     bars: { min: 1, max: 16, default: 4, describe: 'Длина по умолчанию, такты' },
     from: { min: 100, max: 2000, curve: 'exp', default: 300, describe: 'Полоса шума в начале подъёма, Гц' },

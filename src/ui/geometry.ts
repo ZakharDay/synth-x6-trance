@@ -12,6 +12,10 @@ import type { Engine } from '../engine/engine.ts'
 import type { ModulatorSpec } from '../schema/modulators.ts'
 import type { VoiceSpec } from '../schema/sound.ts'
 import { t } from './labels.ts'
+import { scoreOf } from './score.ts'
+
+// Заголовок карты дирижёра, имена секций и поля — всё, кроме строк
+const MAP_FRAME = 58
 
 export type Point = { x: number; y: number }
 export type Rect = Point & { w: number; h: number }
@@ -133,7 +137,7 @@ function buildGeometry(engine: Engine, open: string[] = []): Geometry {
   })
 
   // Открытые секвенсоры по рядам их плиток, слева направо; карта дирижёра —
-  // над рядом дирижёра, своей высоты
+  // над рядом дирижёра, по высоте своих строк
   const panelsByRow: Record<number, string[]> = {}
   ;(layout.sequencers ?? [])
     .filter((id) => open.includes(id) && layout.voices?.[id])
@@ -142,7 +146,9 @@ function buildGeometry(engine: Engine, open: string[] = []): Geometry {
   if (open.includes('conductor') && layout.system?.conductor) {
     ;(panelsByRow[layout.system.conductor[1]] ??= []).push('conductor')
   }
-  const heightOf = (id: string) => (id === 'conductor' ? layout.conductorMapHeight ?? panelHeight * 2 : panelHeight)
+  // Карта дирижёра высотой по своим строкам, conductorMapHeight — не меньше
+  const mapHeight = () => Math.max(layout.conductorMapHeight ?? 0, scoreOf(engine).height + MAP_FRAME)
+  const heightOf = (id: string) => (id === 'conductor' ? mapHeight() : panelHeight)
 
   // Сдвиг вниз: panelTop — где начинаются панели ряда (сумма панелей выше),
   // rowOffset — сдвиг плиток ряда (панели выше и панели самого ряда)

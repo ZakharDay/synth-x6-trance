@@ -1,7 +1,5 @@
 .ConductorMap {
-  &.panel {
-    padding-bottom: 8px;
-  }
+  --labels: 104px;
 
   .legend {
     display: flex;
@@ -19,59 +17,100 @@
       margin-left: 8px;
     }
 
-    .on {
+    .played {
       background: var(--audio);
     }
 
-    .gated {
-      background: repeating-linear-gradient(90deg, var(--audio) 0 1px, transparent 1px 3px);
-    }
-
-    .muted {
-      background: repeating-linear-gradient(135deg, var(--gate) 0 1px, transparent 1px 3px);
+    .ahead {
+      background: var(--audio);
+      opacity: 0.45;
     }
 
     .event {
       background: var(--structure);
     }
+
+    .muted {
+      height: 1px;
+      background: var(--gate);
+    }
+
+    .curve {
+      height: 2px;
+      background: var(--cv);
+    }
+  }
+
+  .PanelHead .readout {
+    margin: 0 10px 0 auto;
+    font-size: 8px;
+    color: var(--text-bright);
+  }
+
+  .names {
+    position: relative;
+    height: 14px;
+    margin: 8px 0 2px var(--labels);
+
+    .name {
+      position: absolute;
+      top: 0;
+      overflow: hidden;
+      padding-left: 4px;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      line-height: 14px;
+      color: var(--text);
+      white-space: nowrap;
+    }
   }
 
   .map {
+    position: relative;
     display: flex;
-    flex: 1;
-    gap: 6px;
-    min-height: 0;
-    margin-top: 6px;
+    flex: none;
   }
 
   .labels {
-    display: flex;
-    flex-direction: column;
-    width: 86px;
-    font-family: var(--font-mono);
-    font-size: 7px;
-    color: var(--label);
+    position: relative;
+    flex: none;
+    width: var(--labels);
   }
 
   .label {
-    height: 11px;
-    line-height: 11px;
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: calc(100% - 8px);
+    font-size: 9px;
+    color: var(--text-bright);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     em {
+      font-family: var(--font-mono);
+      font-size: 7px;
       font-style: normal;
       color: var(--structure);
     }
 
-    &.sections {
-      height: 12px;
+    b {
+      margin-left: auto;
+      font-weight: normal;
+      color: var(--cv);
     }
 
+    &.curve,
     &.energy {
-      height: 32px;
-      line-height: 32px;
+      font-family: var(--font-mono);
+      font-size: 7.5px;
+      color: var(--label);
     }
   }
 
@@ -81,73 +120,16 @@
     min-width: 0;
   }
 
-  .names {
-    position: relative;
-    height: 12px;
-
-    .name {
-      position: absolute;
-      top: 0;
-      padding-left: 3px;
-      font-family: var(--font-mono);
-      font-size: 7px;
-      color: var(--label);
-      white-space: nowrap;
-    }
-  }
-
-  svg.energy {
-    display: block;
+  canvas {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: 32px;
+    height: 100%;
+    pointer-events: none;
   }
 
-  .curve {
-    fill: none;
-    stroke: var(--cv);
-    stroke-width: 1.2;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .threshold {
-    stroke: var(--structure);
-    stroke-dasharray: 2 2;
-    stroke-width: 1;
-    opacity: 0.6;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .row {
-    display: block;
-    width: 100%;
-    height: 11px;
-
-    .run {
-      fill: var(--audio);
-    }
-
-    /* Слой есть в секции, но закрыт порогом энергии */
-    .run.gated {
-      opacity: 0.18;
-    }
-
-    /* События, которые дирижёр играет сам: дробь, сбивки, шумовой подъём */
-    .event {
-      fill: var(--structure);
-
-      &.fill {
-        opacity: 0.85;
-      }
-    }
-
-    /* Глушение дирижёром */
-    .muted {
-      fill: var(--gate);
-      opacity: 0.75;
-    }
-  }
-
-  .boundary {
+  .boundary,
+  .cursor {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -157,12 +139,6 @@
   }
 
   .cursor {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    margin-left: -0.5px;
     background: var(--text-bright);
-    pointer-events: none;
   }
 }
