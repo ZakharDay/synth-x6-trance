@@ -4,12 +4,12 @@
   align-items: center;
   gap: 2px;
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 9px;
   color: var(--label);
 
   svg {
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
   }
 
   .track,

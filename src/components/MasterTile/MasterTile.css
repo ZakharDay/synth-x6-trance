@@ -5,30 +5,31 @@
     display: flex;
     flex: 1;
     align-items: flex-end;
-    gap: 12px;
+    gap: 14px;
     min-height: 0;
-    margin: 14px 0 8px;
+    margin: 18px 0 10px;
   }
 
   .Meter {
-    width: 6px;
+    width: 8px;
     height: 100%;
   }
 
   .value {
     font-family: var(--font-mono);
-    font-size: 15px;
+    font-size: 16px;
+    white-space: nowrap;
     color: var(--text-bright);
   }
 
   .chain {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    width: 92px;
+    gap: 10px;
+    width: 124px;
     margin-left: auto;
     font-family: var(--font-mono);
-    font-size: 7px;
+    font-size: 8px;
     color: var(--label);
   }
 
@@ -45,8 +46,8 @@
   /* Полоска поджатия растёт справа налево — как стрелка gain reduction */
   .reduction {
     position: relative;
-    height: 3px;
-    margin: 3px 0 2px;
+    height: 4px;
+    margin: 4px 0 2px;
     background: var(--tile-line);
 
     i {

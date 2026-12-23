@@ -1,20 +1,20 @@
 .ConductorMap {
-  --labels: 104px;
+  --labels: 130px;
 
   .legend {
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-left: 12px;
+    gap: 5px;
+    margin-left: 14px;
     font-family: var(--font-mono);
-    font-size: 7px;
+    font-size: 9px;
     color: var(--label);
 
     i {
       display: inline-block;
-      width: 10px;
-      height: 6px;
-      margin-left: 8px;
+      width: 12px;
+      height: 8px;
+      margin-left: 10px;
     }
 
     .played {
@@ -42,24 +42,24 @@
   }
 
   .PanelHead .readout {
-    margin: 0 10px 0 auto;
-    font-size: 8px;
+    margin: 0 12px 0 auto;
+    font-size: 10px;
     color: var(--text-bright);
   }
 
   .names {
     position: relative;
-    height: 14px;
-    margin: 8px 0 2px var(--labels);
+    height: 18px;
+    margin: 10px 0 2px var(--labels);
 
     .name {
       position: absolute;
       top: 0;
       overflow: hidden;
-      padding-left: 4px;
+      padding-left: 5px;
       font-family: var(--font-mono);
-      font-size: 8px;
-      line-height: 14px;
+      font-size: 10px;
+      line-height: 18px;
       color: var(--text);
       white-space: nowrap;
     }
@@ -82,9 +82,9 @@
     left: 0;
     display: flex;
     align-items: center;
-    gap: 5px;
-    width: calc(100% - 8px);
-    font-size: 9px;
+    gap: 6px;
+    width: calc(100% - 10px);
+    font-size: 11px;
     color: var(--text-bright);
     white-space: nowrap;
 
@@ -95,7 +95,7 @@
 
     em {
       font-family: var(--font-mono);
-      font-size: 7px;
+      font-size: 9px;
       font-style: normal;
       color: var(--structure);
     }
@@ -109,7 +109,7 @@
     &.curve,
     &.energy {
       font-family: var(--font-mono);
-      font-size: 7.5px;
+      font-size: 9px;
       color: var(--label);
     }
   }

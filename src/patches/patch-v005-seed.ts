@@ -948,12 +948,13 @@ export default definePatch({
   },
 
   layout: {
-    cols: 13,
-    rows: 5,
-    cell: [104, 116],
-    gap: 3,
-    rowGap: 30,
-    rowLabels: ['дирижёр', 'модуляторы', 'голоса', 'каналы', 'шины · возвраты · выход'],
+    // Ритм и механизмы — своим рядом, бас и мелодия — своим
+    cols: 8,
+    rows: 7,
+    cell: [132, 144],
+    gap: 4,
+    rowGap: 36,
+    rowLabels: ['дирижёр', 'модуляторы', 'ритм · механизмы', 'бас · мелодия', 'каналы', 'шины · возвраты', 'выход'],
     modulators: {
       unease: [0, 1, 1, 1],
       pace: [1, 1, 1, 1],
@@ -972,29 +973,28 @@ export default definePatch({
       arm: [5, 2, 1, 1],
       swing: [6, 2, 1, 1],
       stomp: [7, 2, 1, 1],
-      bass: [8, 2, 1, 1],
-      lead: [9, 2, 1, 1],
-      motif: [10, 2, 1, 1],
-      motifLow: [11, 2, 1, 1],
-      motifHigh: [12, 2, 1, 1]
+      bass: [0, 3, 1, 1],
+      lead: [1, 3, 1, 1],
+      motif: [2, 3, 1, 1],
+      motifLow: [3, 3, 1, 1],
+      motifHigh: [4, 3, 1, 1]
     },
     sequencers: ['kick', 'kickHat', 'snare', 'hats', 'ram', 'arm', 'swing', 'stomp', 'bass', 'motif', 'motifHigh', 'motifLow', 'lead'],
-    sequencerHeight: 150,
-    conductorMapHeight: 260,
-    channels: { row: 3 },
+    sequencerHeight: 188,
+    channels: { row: 4 },
     buses: {
-      drums: [0, 4, 1, 1],
-      bass: [1, 4, 1, 1],
-      music: [2, 4, 1, 1],
-      silent: [3, 4, 1, 1]
+      drums: [0, 5, 1, 1],
+      bass: [1, 5, 1, 1],
+      music: [2, 5, 1, 1],
+      silent: [3, 5, 1, 1]
     },
     system: {
-      conductor: [0, 0, 13, 1],
-      gate: [4, 4, 1, 1],
-      echo: [5, 4, 1, 1],
-      night: [6, 4, 1, 1],
-      near: [7, 4, 1, 1],
-      master: [8, 4, 5, 1]
+      conductor: [0, 0, 8, 1],
+      gate: [4, 5, 1, 1],
+      echo: [5, 5, 1, 1],
+      night: [6, 5, 1, 1],
+      near: [7, 5, 1, 1],
+      master: [3, 6, 2, 1]
     }
   }
 })

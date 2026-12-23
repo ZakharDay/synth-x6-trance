@@ -1,25 +1,25 @@
 .ConductorTile {
-  gap: 8px;
+  gap: 10px;
 
   .position {
     margin-left: auto;
     /* место для метки «карта ▾» в углу */
-    margin-right: 46px;
+    margin-right: 58px;
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 11px;
     color: var(--text);
   }
 
   .now {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 8px;
     font-family: var(--font-mono);
-    font-size: 8px;
+    font-size: 10px;
     color: var(--label);
 
     b {
-      margin-right: 8px;
+      margin-right: 10px;
       font-weight: 400;
       color: var(--text-bright);
     }

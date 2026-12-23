@@ -1,6 +1,6 @@
 // Геометрия стены: плитки на сетке, джеки (входы сверху, выходы снизу)
-// и кабели между ними. Всё в «дизайнерских» пикселях патча; на экран стена
-// масштабируется целиком, поэтому координаты не зависят от размера окна.
+// и кабели между ними. Всё в настоящих пикселях: стена не масштабируется, и
+// координаты не зависят от размера окна.
 //
 // Секвенсор голоса раскрывается панелью на всю ширину стены над рядом
 // своей плитки (open — список открытых голосов); этот ряд и ряды ниже
@@ -15,7 +15,7 @@ import { t } from './labels.ts'
 import { scoreOf } from './score.ts'
 
 // Заголовок карты дирижёра, имена секций и поля — всё, кроме строк
-const MAP_FRAME = 58
+const MAP_FRAME = 72
 
 export type Point = { x: number; y: number }
 export type Rect = Point & { w: number; h: number }
@@ -87,8 +87,8 @@ function tileRect([col, row, w, h]: Cell, { cell: [cw, ch], gap, rowGap = gap }:
 function cablePath(a: Point, b: Point, slack = 1): string {
   const dy = b.y - a.y
   const distance = Math.hypot(b.x - a.x, dy)
-  const reach = Math.max(30, Math.abs(dy) * 0.4, distance * 0.18 * slack)
-  const sag = Math.min(40, 8 + distance * 0.06) * slack
+  const reach = Math.max(36, Math.abs(dy) * 0.4, distance * 0.18 * slack)
+  const sag = Math.min(50, 10 + distance * 0.06) * slack
 
   return (
     `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} ` +

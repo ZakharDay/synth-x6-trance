@@ -1,10 +1,10 @@
 .SmallButton {
-  padding: 1px 6px;
+  padding: 1px 8px;
   border: 0;
   border-radius: 2px;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 10px;
   color: var(--label);
   cursor: pointer;
 

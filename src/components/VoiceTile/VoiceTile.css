@@ -4,12 +4,12 @@
     flex: 1;
     flex-direction: column;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
   }
 
   .hit {
-    width: 9px;
-    height: 9px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     background: var(--audio);
     opacity: calc(0.1 + var(--hit) * 0.9);
@@ -17,6 +17,6 @@
 
   .knobs {
     display: flex;
-    gap: 8px;
+    gap: 10px;
   }
 }

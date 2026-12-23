@@ -469,9 +469,9 @@ export default definePatch({
   layout: {
     cols: 8,
     rows: 9,
-    cell: [104, 116],
-    gap: 3,
-    rowGap: 30,
+    cell: [132, 144],
+    gap: 4,
+    rowGap: 36,
     rowLabels: ['энергия · дирижёр', 'модуляторы', 'генераторы', 'ритм', 'мелодия', 'воздух · эффекты', 'каналы', 'шины · возвраты', 'выход'],
     modulators: {
       sun: [0, 0, 1, 1],
@@ -504,8 +504,7 @@ export default definePatch({
       riser: [2, 5, 1, 1]
     },
     sequencers: ['kick', 'bass', 'hats', 'clap', 'snare', 'doum', 'snake', 'zurna', 'qanun', 'veil'],
-    sequencerHeight: 150,
-    conductorMapHeight: 280,
+    sequencerHeight: 188,
     channels: { row: 6 },
     buses: {
       drums: [0, 7, 1, 1],

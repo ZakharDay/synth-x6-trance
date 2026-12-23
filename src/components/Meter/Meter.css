@@ -2,7 +2,7 @@
   --v: 0;
 
   position: relative;
-  width: 3px;
+  width: 4px;
   background: var(--tile-line);
 
   .fill {

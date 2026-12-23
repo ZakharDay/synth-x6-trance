@@ -73,12 +73,11 @@ export default class ConductorMap extends Component<Props> {
     window.removeEventListener('resize', this.fit)
   }
 
-  // Холсты — в точках экрана: стена масштабируется, а линии остаются чёткими
+  // Холсты — в точках экрана, чтобы линии были чёткими
   fit = () => {
     const lanes = this.lanes.current!
     this.width = lanes.clientWidth
-    const scale = lanes.getBoundingClientRect().width / this.width || 1
-    const ratio = Math.min(MAX_RATIO, scale * window.devicePixelRatio)
+    const ratio = Math.min(MAX_RATIO, window.devicePixelRatio)
 
     ;[this.planCanvas.current!, this.trailCanvas.current!].forEach((canvas) => {
       canvas.width = Math.round(this.width * ratio)
@@ -126,8 +125,8 @@ export default class ConductorMap extends Component<Props> {
       return
     }
     // Сверху — место для подписи громкости секции
-    const step = (row.height - 14) / (range[1] - range[0] + 1)
-    const height = Math.max(1.8, Math.min(4, step))
+    const step = (row.height - 18) / (range[1] - range[0] + 1)
+    const height = Math.max(2, Math.min(5, step))
     pitchesOf(event).forEach((pitch) => {
       const place = (Math.max(range[0], Math.min(range[1], pitch)) - range[0] + 0.5) * step
       context.fillRect(x, row.top + row.height - 4 - place - height / 2, width, height)
@@ -165,13 +164,13 @@ export default class ConductorMap extends Component<Props> {
       } else {
         // Закрыт порогом: редкие штрихи
         context.globalAlpha = 0.2
-        for (let dash = x + 1; dash < x + width; dash += 4) context.fillRect(dash, y, 0.7, h)
+        for (let dash = x + 1; dash < x + width; dash += 5) context.fillRect(dash, y, 1, h)
       }
       if (level) {
         context.globalAlpha = 1
         context.fillStyle = label
-        context.font = '6.5px ui-monospace, Menlo, monospace'
-        context.fillText(t('map.levelShort', { level: level > 0 ? `+${level}` : `−${-level}` }), x + 3, y + 6.5)
+        context.font = '9px ui-monospace, Menlo, monospace'
+        context.fillText(t('map.levelShort', { level: level > 0 ? `+${level}` : `−${-level}` }), x + 4, y + 9)
       }
     })
 
@@ -387,7 +386,7 @@ export default class ConductorMap extends Component<Props> {
       return
     }
 
-    context.lineWidth = 1.5
+    context.lineWidth = 2
     context.lineJoin = 'round'
     let color: string | null = null
     for (let place = begin; place <= end; place++) {

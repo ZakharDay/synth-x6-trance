@@ -10,7 +10,7 @@
   .ring {
     fill: none;
     stroke: var(--tile-line);
-    stroke-width: 1.2;
+    stroke-width: 1;
   }
 
   .glyph {
@@ -26,7 +26,7 @@
 
   .line {
     stroke: var(--cv);
-    stroke-width: 0.8;
+    stroke-width: 1;
     opacity: 0.3;
   }
 

@@ -1,7 +1,7 @@
 .Fader {
   display: flex;
   flex: 1;
-  gap: 5px;
+  gap: 6px;
   min-height: 0;
 
   .track {
@@ -12,8 +12,8 @@
 
   .mark {
     position: absolute;
-    left: -5px;
-    width: 12px;
+    left: -6px;
+    width: 14px;
     height: 2px;
     margin-bottom: -1px;
   }

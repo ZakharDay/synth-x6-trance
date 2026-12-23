@@ -1,22 +1,22 @@
 .StepGrid {
   display: flex;
   flex: 1;
-  gap: 4px;
+  gap: 5px;
   min-height: 0;
-  margin-top: 6px;
+  margin-top: 8px;
 
   .labels {
     display: flex;
     flex-direction: column;
     justify-content: space-around;
-    width: 12px;
+    width: 14px;
     font-family: var(--font-mono);
-    font-size: 6.5px;
+    font-size: 9px;
     text-align: right;
     color: var(--label);
 
     &.wide {
-      width: 20px;
+      width: 24px;
     }
   }
 
@@ -73,10 +73,10 @@
   .rest {
     display: flex;
     align-items: center;
-    padding-left: 8px;
+    padding-left: 10px;
     border-left: 1px solid var(--tile-line);
     font-family: var(--font-mono);
-    font-size: 7px;
+    font-size: 9px;
     color: var(--label);
     opacity: 0.6;
   }

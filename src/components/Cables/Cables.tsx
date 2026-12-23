@@ -77,7 +77,7 @@ export default class Cables extends PureComponent<Props> {
         ))}
         {Object.values(tiles).flatMap(({ key, inputs, outputs }) =>
           [...inputs.map((jack) => ({ side: 'in', ...jack })), ...outputs.map((jack) => ({ side: 'out', ...jack }))].map(
-            ({ side, name, kind, point }) => <circle key={`${key}:${side}:${name}`} className={`jack ${kind}`} cx={point.x} cy={point.y} r="2.6" />
+            ({ side, name, kind, point }) => <circle key={`${key}:${side}:${name}`} className={`jack ${kind}`} cx={point.x} cy={point.y} r="3" />
           )
         )}
       </svg>

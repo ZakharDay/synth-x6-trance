@@ -8,7 +8,8 @@
     "validate": "bun scripts/validate.ts",
     "inspect": "bun scripts/inspect.ts",
     "diff": "bun scripts/diff.ts",
-    "catalog": "bun scripts/catalog.ts"
+    "catalog": "bun scripts/catalog.ts",
+    "release": "sh scripts/release.sh"
   },
   "dependencies": {
     "classnames": "^2.5.1",

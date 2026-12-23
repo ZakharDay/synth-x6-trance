@@ -25,8 +25,8 @@ export const PLAN_RATE = 32
 // линия, а заливка
 const FAST = 4
 
-const HEIGHT = { energy: 48, hits: 30, pitched: 60, curve: 42, fast: 26 }
-const GROUP_GAP = 10
+const HEIGHT = { energy: 60, hits: 36, pitched: 76, curve: 52, fast: 32 }
+const GROUP_GAP = 12
 
 export type Mark = { tick: number; source: HitSource; event: VoiceEvent }
 export type LayerRow = { kind: 'layer'; key: string; top: number; height: number; label: string; map: MapRow; marks: Mark[]; range: [number, number] | null }

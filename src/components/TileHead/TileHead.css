@@ -8,14 +8,14 @@
   &.inline {
     flex-direction: row;
     align-items: baseline;
-    gap: 10px;
+    gap: 12px;
   }
 
   .name {
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-ui);
-    font-size: 10.5px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--text-bright);
   }
@@ -24,7 +24,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 7.5px;
+    font-size: 9px;
     color: var(--label);
   }
 }

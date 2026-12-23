@@ -125,9 +125,7 @@ export default class SequencerPanel extends Component<Props, State> {
     const tab = tabs?.querySelector<HTMLElement>('.is-selected')
     if (!tabs || !tab) return
     const [row, own] = [tabs.getBoundingClientRect(), tab.getBoundingClientRect()]
-    // Стена может быть уменьшена, а прокрутка считается в исходных пикселях
-    const scale = row.width / tabs.offsetWidth || 1
-    tabs.scrollLeft += (own.left + own.width / 2 - row.left - row.width / 2) / scale
+    tabs.scrollLeft += own.left + own.width / 2 - row.left - row.width / 2
   }
 
   componentWillUnmount() {

@@ -1,8 +1,8 @@
 .MixerStrip {
   align-items: center;
-  padding: 5px 4px 5px;
+  padding: 6px 5px 6px;
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 9px;
   color: var(--label);
 
   &[data-state='silent'] {
@@ -13,7 +13,7 @@
     max-width: 100%;
     overflow: hidden;
     font-family: var(--font-ui);
-    font-size: 8.5px;
+    font-size: 11px;
     font-weight: 500;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -35,12 +35,12 @@
   }
 
   .volume {
-    margin: 1px 0 3px;
+    margin: 1px 0 4px;
     color: var(--text);
   }
 
   .status {
-    margin-top: 3px;
+    margin-top: 4px;
   }
 
   &[data-state='on'] .status {

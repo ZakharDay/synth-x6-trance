@@ -1,53 +1,47 @@
-/* Патч на стене. Размеры — в дизайнерских пикселях, сцена масштабируется
-   целиком. Своё содержимое — через >, чтобы не задеть плитки */
+/* Патч на стене. Размеры настоящие, в целых пикселях: стена не
+   масштабируется, а патч раскладывает плитки так, чтобы они вместились. Своё содержимое — через >, чтобы не задеть плитки */
 
 .Wall {
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 28px 0 48px;
-  overflow-x: hidden;
-  overflow-y: auto;
+  padding: 36px 24px 60px;
+  overflow: auto;
   background: var(--wall);
   color: var(--text);
   user-select: none;
   -webkit-user-select: none;
 
-  /* Рамка держит место отмасштабированной сцены; margin: auto центрирует
-     её, пока стена помещается, и прижимает к верху, когда нужна прокрутка */
-  > .frame {
-    flex-shrink: 0;
-    margin: auto;
-  }
-
-  > .frame > .stage {
+  /* margin: auto центрирует сцену, пока она помещается, и прижимает к
+     верхнему левому краю, когда нужна прокрутка */
+  > .stage {
     display: flex;
     flex-direction: column;
-    transform-origin: top left;
+    flex-shrink: 0;
+    margin: auto;
 
     > .patch {
       position: relative;
-      margin-top: 20px;
+      margin-top: 24px;
     }
 
     /* Подпись ряда — в отступе над рядом */
     > .patch > .row {
       position: absolute;
       left: 0;
-      transform: translateY(-17px);
+      transform: translateY(-21px);
       font-family: var(--font-mono);
-      font-size: 8px;
+      font-size: 10px;
       letter-spacing: 0.06em;
       color: var(--label);
       opacity: 0.55;
     }
 
     > .hint {
-      margin-top: 16px;
+      margin-top: 20px;
       font-family: var(--font-mono);
-      font-size: 8.5px;
+      font-size: 11px;
       text-align: center;
       color: var(--label);
       opacity: 0.45;
@@ -65,7 +59,7 @@
     }
 
     .Cables .cable.is-related {
-      stroke-width: 1.7;
+      stroke-width: 2;
       stroke-opacity: calc(0.55 + var(--sig) * 0.45);
     }
 

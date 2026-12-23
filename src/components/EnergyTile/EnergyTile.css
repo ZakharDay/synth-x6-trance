@@ -3,14 +3,14 @@
     flex: 1;
     min-height: 0;
     width: 100%;
-    margin: 6px 0 2px;
+    margin: 8px 0 2px;
     overflow: visible;
   }
 
   .curve {
     fill: none;
     stroke: var(--cv);
-    stroke-width: 1.2;
+    stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
 
@@ -32,7 +32,7 @@
     display: flex;
     justify-content: space-between;
     font-family: var(--font-mono);
-    font-size: 6.5px;
+    font-size: 8px;
     color: var(--structure);
   }
 }

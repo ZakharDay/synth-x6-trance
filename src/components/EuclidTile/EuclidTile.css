@@ -15,7 +15,7 @@
 
     &.is-current {
       stroke: var(--text-bright);
-      stroke-width: 1.2;
+      stroke-width: 1;
     }
   }
 }

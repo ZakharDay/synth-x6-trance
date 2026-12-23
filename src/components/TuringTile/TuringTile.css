@@ -2,12 +2,12 @@
   .bits {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    gap: 3px;
+    gap: 4px;
     margin: auto 0;
   }
 
   .bit {
-    height: 10px;
+    height: 12px;
     background: var(--tile-line);
     transition: background-color 0.12s;
 

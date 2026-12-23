@@ -33,11 +33,9 @@ import VoiceTile from '../VoiceTile/VoiceTile.tsx'
 // requestAnimationFrame: стена собирает слышимый момент (moment.ts) и
 // просит каждую плитку нарисовать его — draw(moment).
 
-const DRAG_RANGE = 90 // дизайнерских пикселей на весь авторский диапазон
+const DRAG_RANGE = 112 // пикселей на весь авторский диапазон
 const DRAG_START = 3 // ближе этого — ещё клик
 const FLASH_TIME = 0.18
-const MAX_SCALE = 1.6
-const WIDTH_SHARE = 0.88
 const MAX_KNOBS = 2
 
 const CONDUCTOR = 'sys:conductor'
@@ -53,8 +51,6 @@ export default class Wall extends PureComponent<Props, State> {
   geometry = buildGeometry(this.props.engine)
 
   root = createRef<HTMLDivElement>()
-  frame = createRef<HTMLDivElement>()
-  stage = createRef<HTMLDivElement>()
   sticky = createRef<StickyBar>()
   cables = createRef<Cables>()
 
@@ -62,43 +58,22 @@ export default class Wall extends PureComponent<Props, State> {
   live = new Map<string, Live>()
   registrars = new Map<string, (tile: Live | null) => void>()
 
-  scale = 1
   drag: Drag | null = null
   frameRequest = 0
   lastFrame: Frame | null = null
   lastTrigger: Record<string, number> = {}
 
   componentDidMount() {
-    this.resize()
-    window.addEventListener('resize', this.resize)
     this.frameRequest = requestAnimationFrame(this.draw)
   }
 
-  // Раскрыли или закрыли панель: стена стала другой высоты
   componentDidUpdate(_: Props, previous: State) {
-    if (previous.open === this.state.open) return
-    this.resize()
     // Панель закрыли из-под указателя: он с неё уже не «уйдёт» сам
-    if (!this.state.open) this.setFocus(null)
+    if (previous.open && !this.state.open) this.setFocus(null)
   }
 
   componentWillUnmount() {
-    window.removeEventListener('resize', this.resize)
     cancelAnimationFrame(this.frameRequest)
-  }
-
-  // Стена вписывается по ширине окна; если она выше окна, страница
-  // прокручивается вниз. Рамка занимает место уже отмасштабированной сцены.
-  resize = () => {
-    const stage = this.stage.current
-    const frame = this.frame.current
-    if (!stage || !frame) return
-
-    const { width } = this.geometry
-    this.scale = Math.min(MAX_SCALE, (window.innerWidth * WIDTH_SHARE) / width)
-    stage.style.transform = `scale(${this.scale})`
-    frame.style.width = `${width * this.scale}px`
-    frame.style.height = `${stage.offsetHeight * this.scale}px`
   }
 
   // Ссылка на живую плитку. Функция на ключ одна и та же, чтобы React не
@@ -253,7 +228,7 @@ export default class Wall extends PureComponent<Props, State> {
     const drag = this.drag
     if (!drag) return
 
-    const dy = (event.clientY - drag.startY) / this.scale
+    const dy = event.clientY - drag.startY
     if (Math.abs(dy) > DRAG_START) drag.moved = true
     if (drag.path && drag.moved) this.props.engine.touch(drag.path, -dy / DRAG_RANGE)
   }
@@ -374,20 +349,18 @@ export default class Wall extends PureComponent<Props, State> {
       <div className="Wall" ref={this.root} onScroll={this.handleScroll}>
         <StickyBar ref={this.sticky} engine={engine} />
 
-        <div className="frame" ref={this.frame}>
-          <div className="stage" ref={this.stage} style={{ width }}>
-            <Caption engine={engine} />
-            <div className="patch" style={{ width, height }}>
-              {rowLabels.map(({ text, x, y }) => (
-                <div key={text} className="row" style={{ left: x, top: y }}>
-                  {text}
-                </div>
-              ))}
-              {Object.values(tiles).map((tile) => this.renderTile(tile))}
-              <Cables ref={this.cables} geometry={this.geometry} />
-            </div>
-            <div className="hint">{t('hint')}</div>
+        <div className="stage" style={{ width }}>
+          <Caption engine={engine} />
+          <div className="patch" style={{ width, height }}>
+            {rowLabels.map(({ text, x, y }) => (
+              <div key={text} className="row" style={{ left: x, top: y }}>
+                {text}
+              </div>
+            ))}
+            {Object.values(tiles).map((tile) => this.renderTile(tile))}
+            <Cables ref={this.cables} geometry={this.geometry} />
           </div>
+          <div className="hint">{t('hint')}</div>
         </div>
       </div>
     )

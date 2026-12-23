@@ -19,9 +19,9 @@ export default class Knob extends PureComponent<Props> {
 
     return (
       <div className="Knob" ref={this.root} title={title}>
-        <svg viewBox="-12 -12 24 24">
-          <circle className="track" r="9" pathLength="100" />
-          <circle className="value" r="9" pathLength="100" ref={this.value} />
+        <svg viewBox="-14 -14 28 28">
+          <circle className="track" r="11" pathLength="100" />
+          <circle className="value" r="11" pathLength="100" ref={this.value} />
         </svg>
         <span>{label}</span>
       </div>
