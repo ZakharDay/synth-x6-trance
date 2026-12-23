@@ -4,12 +4,13 @@ import type { Engine } from '../../engine/engine.ts'
 import { classes } from '../../ui/moment.ts'
 import { t } from '../../ui/labels.ts'
 
-// Инструкция: значок i и панель под ним. Закрывается повторным нажатием,
+// Инструкция: значок i и панель под ним — что это такое и как управлять. Закрывается повторным нажатием,
 // нажатием мимо и клавишей Esc. Показывает только то, что есть в патче
 
 type Props = { engine: Engine }
 type State = { open: boolean }
 
+const REPOSITORY = 'https://github.com/ZakharDay/web-synth-system'
 const KEYS = ['space', 'c', 'w', 'd', 'f']
 
 export default class Help extends PureComponent<Props, State> {
@@ -73,22 +74,31 @@ export default class Help extends PureComponent<Props, State> {
         </button>
 
         {open && (
-          <dl className="panel">
-            {actions.map((name) => (
-              <div key={name} className="line">
-                <dt>{t(`help.actions.${name}.what`)}</dt>
-                <dd>{t(`help.actions.${name}.result`)}</dd>
-              </div>
-            ))}
-            {KEYS.map((name) => (
-              <div key={name} className="line key">
-                <dt>
-                  <kbd>{t(`help.keys.${name}.what`)}</kbd>
-                </dt>
-                <dd>{t(`help.keys.${name}.result`)}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="panel">
+            <p>{t('help.about')}</p>
+            <p>
+              {t('help.source')}{' '}
+              <a href={REPOSITORY} target="_blank" rel="noreferrer">
+                {t('help.repository')}
+              </a>
+            </p>
+            <dl>
+              {actions.map((name) => (
+                <div key={name} className="line">
+                  <dt>{t(`help.actions.${name}.what`)}</dt>
+                  <dd>{t(`help.actions.${name}.result`)}</dd>
+                </div>
+              ))}
+              {KEYS.map((name) => (
+                <div key={name} className="line key">
+                  <dt>
+                    <kbd>{t(`help.keys.${name}.what`)}</kbd>
+                  </dt>
+                  <dd>{t(`help.keys.${name}.result`)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         )}
       </div>
     )
