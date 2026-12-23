@@ -7,15 +7,16 @@ import StartRoom from '../StartRoom/StartRoom.tsx'
 import Wall from '../Wall/Wall.tsx'
 
 // Оболочка: экран входа, затем патч на стене.
-// Клавиши: D — отладочный экран, F — полный экран, пробел — play/stop.
+// Клавиши: C — убрать название и инструкцию, D — отладочный экран,
+// F — полный экран, пробел — play/stop.
 
 export type PatchLink = { id: string; title: string }
 
 type Props = { engine: Engine; patches: PatchLink[] }
-type State = { room: 'start' | 'wall' | 'debug'; running: boolean }
+type State = { room: 'start' | 'wall' | 'debug'; running: boolean; clean: boolean }
 
 export default class App extends PureComponent<Props, State> {
-  state: State = { room: 'start', running: false }
+  state: State = { room: 'start', running: false, clean: false }
 
   componentDidMount() {
     document.addEventListener('keydown', this.handleKeydown)
@@ -35,6 +36,10 @@ export default class App extends PureComponent<Props, State> {
       case 'Space':
         e.preventDefault()
         this.toggle()
+        break
+
+      case 'KeyC':
+        if (room === 'wall') this.setState(({ clean }) => ({ clean: !clean }))
         break
 
       case 'KeyD':
@@ -64,7 +69,7 @@ export default class App extends PureComponent<Props, State> {
 
   render() {
     const { engine, patches } = this.props
-    const { room, running } = this.state
+    const { room, running, clean } = this.state
     const { id } = engine.patch.meta
 
     switch (room) {
@@ -73,7 +78,7 @@ export default class App extends PureComponent<Props, State> {
       case 'debug':
         return <DebugView engine={engine} patches={patches} running={running} onToggle={this.toggle} />
       case 'wall':
-        return <Wall engine={engine} />
+        return <Wall engine={engine} clean={clean} />
     }
   }
 }

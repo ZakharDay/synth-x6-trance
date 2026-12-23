@@ -42,7 +42,7 @@ const CONDUCTOR = 'sys:conductor'
 
 type Drag = { key: string; path?: string; startY: number; moved: boolean }
 
-type Props = { engine: Engine }
+type Props = { engine: Engine; clean: boolean }
 // Раскрытая панель: голос или 'conductor'. Открыта только одна
 type State = { open: string | null }
 
@@ -346,7 +346,7 @@ export default class Wall extends PureComponent<Props, State> {
     const { tiles, rowLabels, width, height } = this.geometry
 
     return (
-      <div className="Wall" ref={this.root} onScroll={this.handleScroll}>
+      <div className="Wall" data-clean={this.props.clean || undefined} ref={this.root} onScroll={this.handleScroll}>
         <StickyBar ref={this.sticky} engine={engine} />
 
         <div className="stage" style={{ width }}>

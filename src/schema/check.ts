@@ -1,3 +1,4 @@
+import { SCALES } from '../engine/music.ts'
 import { MODULATOR_PARAMS } from './modulators.ts'
 import { VOICE_LANES, VOICE_PARAMS } from './sound.ts'
 import { EFFECT_PARAMS } from './effects.ts'
@@ -68,6 +69,15 @@ export function checkPatch(patch: PatchData): { errors: Issue[]; warnings: Issue
     spec.chain.forEach((entry) => (EFFECT_PARAMS[entry.type] ?? []).forEach((param) => names.push(exposed(entry, param))))
     returnParams.set(name, names)
   })
+
+  // Ступени мелодий рассчитаны на семь нот: 2 — терция, 4 — квинта, 7 — октава
+  const { scale, harmonyScale } = patch.meta
+  if (!harmonyScale && scale !== 'minor') {
+    warn('meta.harmonyScale', `не задан: мелодии и аккорды пойдут в minor, а случайные ноты — в ${scale}`)
+  }
+  if (harmonyScale && SCALES[harmonyScale].length !== 7) {
+    warn('meta.harmonyScale', `в ладу ${harmonyScale} не семь ступеней: 4 — уже не квинта, 7 — не октава. Он подходит для meta.scale`)
+  }
 
   // Ссылка на модулятор
   const needModulator = (path: string, id: string) => {

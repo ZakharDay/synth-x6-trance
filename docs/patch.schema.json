@@ -47,7 +47,15 @@
           "enum": [
             "minor",
             "phrygianDominant",
-            "islandMinor"
+            "islandMinor",
+            "major",
+            "dorian",
+            "phrygian",
+            "lydian",
+            "mixolydian",
+            "harmonicMinor",
+            "minorPentatonic",
+            "majorPentatonic"
           ]
         },
         "harmonyScale": {
@@ -55,7 +63,15 @@
           "enum": [
             "minor",
             "phrygianDominant",
-            "islandMinor"
+            "islandMinor",
+            "major",
+            "dorian",
+            "phrygian",
+            "lydian",
+            "mixolydian",
+            "harmonicMinor",
+            "minorPentatonic",
+            "majorPentatonic"
           ]
         },
         "seed": {

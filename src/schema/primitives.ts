@@ -23,7 +23,19 @@ export const PitchClass = z.enum(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#
 export type PitchClass = z.output<typeof PitchClass>
 
 // Лады, которые знает движок (src/engine/music.ts)
-export const ScaleName = z.enum(['minor', 'phrygianDominant', 'islandMinor'])
+export const ScaleName = z.enum([
+  'minor',
+  'phrygianDominant',
+  'islandMinor',
+  'major',
+  'dorian',
+  'phrygian',
+  'lydian',
+  'mixolydian',
+  'harmonicMinor',
+  'minorPentatonic',
+  'majorPentatonic'
+])
 export type ScaleName = z.output<typeof ScaleName>
 
 // Время в тактах: 1 — такт, 1/4 — доля, 1/16 — шестнадцатая

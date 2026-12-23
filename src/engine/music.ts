@@ -13,7 +13,16 @@ const SCALES: Record<ScaleName, number[]> = {
   minor: [0, 2, 3, 5, 7, 8, 10],
   phrygianDominant: [0, 1, 4, 5, 7, 8, 10],
   // Минор с краской фригийского доминантного лада: Db и E как проходящие
-  islandMinor: [0, 1, 2, 3, 4, 5, 7, 8, 10]
+  islandMinor: [0, 1, 2, 3, 4, 5, 7, 8, 10],
+  major: [0, 2, 4, 5, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
+  // Пентатоники — для случайных нот (meta.scale): в них нет полутонов
+  minorPentatonic: [0, 3, 5, 7, 10],
+  majorPentatonic: [0, 2, 4, 7, 9]
 }
 
 function noteToMidi(name: string): number {

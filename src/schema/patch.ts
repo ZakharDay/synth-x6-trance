@@ -24,7 +24,8 @@ export const Meta = z.strictObject({
   root: PitchClass,
   // Лад квантайзера (ноты птиц, дерева, событий зрителя)
   scale: ScaleName,
-  // Лад ступеней мелодий, аккордов и арпеджио
+  // Лад ступеней мелодий, аккордов и арпеджио, семь ступеней.
+  // По умолчанию minor
   harmonyScale: ScaleName.optional(),
   // Зерно случайности: одно и то же зерно — одна и та же музыка
   seed: z.number().int().optional()
